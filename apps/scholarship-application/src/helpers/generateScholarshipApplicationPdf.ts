@@ -38,14 +38,33 @@ const contact = (...lines: Array<string | null | undefined>): PrintField => ({
   lines: stackLines(...lines),
 });
 
-const addressStack = (
+const addressLines = (
   street?: string | null,
   city?: string | null,
   state?: string | null,
   zip?: string | null
-): PrintField => {
+): Array<string | null | undefined> => {
   const cityLine = [city, state].filter(Boolean).join(", ");
-  return contact(street, [cityLine, zip].filter(Boolean).join(" "));
+  return [street, [cityLine, zip].filter(Boolean).join(" ")];
+};
+
+/** Street / "City, ST zip" lines, regular weight (never bold like a name). */
+const addressStack = (
+  ...parts: Parameters<typeof addressLines>
+): PrintField => ({ kind: "address", lines: stackLines(...addressLines(...parts)) });
+
+/** "Address" row whose value is the street over "City, ST zip". */
+const addressRow = (...parts: Parameters<typeof addressLines>): PrintField => {
+  const lines = stackLines(...addressLines(...parts));
+  return kv("Address", lines[0] === "—" ? null : lines.join("\n"));
+};
+
+/** "$21,425.00" — same as Member Manager's packet (`review-packet/formatters.ts` formatMoney). */
+export const formatMoney = (value: unknown): string => {
+  if (value == null || value === "") return "—";
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return "—";
+  return amount.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
 };
 
 const EDUCATION_LABELS: Record<string, string> = {
@@ -86,16 +105,19 @@ export const buildModel = (
     financialResources.length === 0
       ? [kv("Financial aid", null)]
       : financialResources.map((row) =>
-          contact(row.institution || "—", row.amount != null ? String(row.amount) : "—")
+          contact(row.institution || "—", formatMoney(row.amount))
         );
 
   const cards: PrintCard[] = [
     {
+      // The applicant stands out: name bold, then email / phone, then the address.
       title: "Personal Data",
       fields: [
-        kv("Name", applicantName === "Applicant" ? null : applicantName),
-        kv("Email", payload.applicant_email),
-        kv("Phone", payload.applicant_phone),
+        contact(
+          applicantName === "Applicant" ? null : applicantName,
+          payload.applicant_email,
+          payload.applicant_phone
+        ),
         addressStack(
           payload.applicant_street,
           payload.applicant_city,
@@ -107,6 +129,10 @@ export const buildModel = (
     {
       title: "Eligibility Criteria",
       fields: [
+        kv("Name", fullName(payload.eligible_participant_name) || null),
+        kv("Title", payload.eligible_participant_title),
+        kv("Email", payload.eligible_participant_email),
+        kv("Phone", payload.eligible_participant_phone),
         kv("Water system", payload.system_name),
         kv(
           "Relationship",
@@ -114,13 +140,7 @@ export const buildModel = (
             ? RELATIONSHIP_LABELS[payload.relationship] || payload.relationship
             : null
         ),
-        contact(
-          fullName(payload.eligible_participant_name),
-          payload.eligible_participant_title,
-          payload.eligible_participant_email,
-          payload.eligible_participant_phone
-        ),
-        addressStack(
+        addressRow(
           payload.eligible_participant_address?.street,
           payload.eligible_participant_address?.city,
           payload.eligible_participant_address?.state,
@@ -133,7 +153,7 @@ export const buildModel = (
       fields: [
         kv("School", payload.school_name),
         kv("Graduation", payload.graduation_date),
-        addressStack(
+        addressRow(
           payload.school_address?.street,
           payload.school_address?.city,
           payload.school_address?.state,
@@ -190,7 +210,8 @@ export const buildModel = (
         kv("Age 18+", payload.age_confirm),
         kv("Certified", payload.applicant_certification),
         kv("Cert. date", payload.applicant_certification_date),
-        kv("Guardian", fullName(payload.guardian_name) || null),
+        // Only applicants under 18 have a guardian; never print an empty row.
+        ...(fullName(payload.guardian_name) ? [kv("Guardian", fullName(payload.guardian_name))] : []),
       ],
     },
     {
