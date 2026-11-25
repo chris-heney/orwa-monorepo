@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { useGetList } from "react-admin";
-import { getRollingOneYearAgoForFilters } from "../helpers/activeOrInactiveMembership";
 import { isMembershipActiveByExpiration } from "../../_helpers/getExpirationDate";
 import { useSummaryTokens, SummaryTokens } from "./tokens";
 
@@ -42,15 +41,15 @@ const buildMetrics = (
   watersystemsLoading: boolean,
   T: SummaryTokens
 ): MembershipMetrics => {
-  const paymentActiveAfter = getRollingOneYearAgoForFilters();
   const assoc = associates ?? [];
   const systems = watersystems ?? [];
 
-  const activeAssociatesList = assoc.filter(
-    (a) => a.payment_last_date && a.payment_last_date >= paymentActiveAfter
+  // The one membership definition: active ⇔ expiration after today.
+  const activeAssociatesList = assoc.filter((a) =>
+    isMembershipActiveByExpiration(a.payment_previous_date, a.payment_last_date)
   );
-  const activeWaterSystemsList = systems.filter(
-    (s) => s.payment_last_date && s.payment_last_date >= paymentActiveAfter
+  const activeWaterSystemsList = systems.filter((s) =>
+    isMembershipActiveByExpiration(s.payment_previous_date, s.payment_last_date)
   );
 
   const inactiveAssociates = assoc.length - activeAssociatesList.length;

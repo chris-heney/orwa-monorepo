@@ -1,30 +1,24 @@
 import { describe, expect, it } from "vitest";
-import {
-  activeMembershipWatersystemsQuery,
-  rollingOneYearAgo,
-} from "./activeMembershipWatersystemsQuery";
-
-describe("rollingOneYearAgo", () => {
-  it("returns YYYY-MM-DD one year before the given date", () => {
-    expect(rollingOneYearAgo(new Date("2026-08-28T15:00:00"))).toBe(
-      "2025-08-28"
-    );
-  });
-});
+import { activeMembershipWatersystemsQuery } from "./activeMembershipWatersystemsQuery";
 
 describe("activeMembershipWatersystemsQuery", () => {
-  it("matches member-manager Member Status (not-null last payment within a year)", () => {
+  it("filters on the stored expiration after today's Oklahoma date", () => {
     expect(
       activeMembershipWatersystemsQuery(
         ["id", "documentId", "name"],
-        new Date("2026-08-28T15:00:00")
+        new Date("2026-11-24T18:00:00Z")
       )
     ).toBe(
-      "?filters[payment_last_date][$notNull]=true" +
-        "&filters[payment_last_date][$gte]=2025-08-28" +
+      "?filters[membership_expiration_date][$gt]=2026-11-24" +
         "&pagination[limit]=1000" +
         "&sort=name:ASC" +
         "&fields[0]=id&fields[1]=documentId&fields[2]=name"
+    );
+  });
+
+  it("uses the Oklahoma day late in the evening (UTC already tomorrow)", () => {
+    expect(activeMembershipWatersystemsQuery([], new Date("2026-11-25T03:00:00Z"))).toContain(
+      "[$gt]=2026-11-24"
     );
   });
 });

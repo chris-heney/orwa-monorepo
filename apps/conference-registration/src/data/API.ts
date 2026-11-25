@@ -130,21 +130,13 @@ export const useGetSponsorships = (conference_id: string) => {
 }
 
 
-const oneYearAgo = new Date();
-oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-
-const formatDate = (date: Date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
-export const oneYearAgoFormatted = formatDate(oneYearAgo);
+/** Current members only — the one membership definition (`@orwa/membership-status`). Recomputed per fetch. */
+const activeMembers = () => activeMembershipQueryParam(membershipToday());
+import { activeMembershipQueryParam, membershipToday } from "@orwa/membership-status";
 
 
 export const useGetWatersystems = () => {
-  return useQuery({ queryKey: ['watersystems'], queryFn: async () => _get('watersystems', `?filters[payment_last_date][$gt]=${oneYearAgoFormatted}&pagination[limit]=1000&populate=*&sort=name:ASC`) })
+  return useQuery({ queryKey: ['watersystems'], queryFn: async () => _get('watersystems', `?${activeMembers()}&pagination[limit]=1000&populate=*&sort=name:ASC`) })
 }
 
 // Admin registrant list. `data` is a plain JSON blob in Strapi (not a queryable
@@ -173,7 +165,7 @@ export const useGetRegistrationAddons = (conference_id: number) => {
 }
 
 export const useGetAssociates = () => {
-  return useQuery({ queryKey: ['associates'], queryFn: async () => _get('associates', `?filters[payment_last_date][$gt]=${oneYearAgoFormatted}&pagination[limit]=1000&populate=*&sort=name:ASC&fields[0]=id&fields[1]=name`) })
+  return useQuery({ queryKey: ['associates'], queryFn: async () => _get('associates', `?${activeMembers()}&pagination[limit]=1000&populate=*&sort=name:ASC&fields[0]=id&fields[1]=name`) })
 }
 
 export const useGetRegistrations = (conference_id: string, year: number): {

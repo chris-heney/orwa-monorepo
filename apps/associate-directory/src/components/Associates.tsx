@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react"
 import { IAssociates } from "./AssociatesInterface"
 import AssociateShow from "./AssociateShow"
+import { activeMembershipQueryParam, membershipToday } from '@orwa/membership-status';
 
 interface FilterProps {
   setAssociates: (associates: IAssociates[]) => void
@@ -16,17 +17,6 @@ const Associates: React.FC<FilterProps> = ({ categoryFilter, letterFilter, setAs
   const [index, setIndex] = useState(0)
 
 
-  const oneYearAgo = new Date();
-  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-
-const formatDate = (date: Date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-const oneYearAgoFormatted = formatDate(oneYearAgo);
 
 
   useEffect(() => {
@@ -39,7 +29,8 @@ const oneYearAgoFormatted = formatDate(oneYearAgo);
         let apiUrl = `${import.meta.env.VITE_API_ENDPOINT}/api/associates`
   
         // Check if filters are provided
-        const filters = [`filters[payment_last_date][$gte]=${oneYearAgoFormatted}`]
+        // Current members only — the one membership definition (`@orwa/membership-status`).
+        const filters = [activeMembershipQueryParam(membershipToday())]
   
         if (letterFilter) {
           filters.push(`filters[name][$startsWith]=${letterFilter}`)

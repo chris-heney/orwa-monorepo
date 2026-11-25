@@ -13,9 +13,11 @@ import ShieldIcon from "@mui/icons-material/GppGood";
 import RegionIcon from "@mui/icons-material/SouthAmerica";
 import WorkmansCompIcon from "@mui/icons-material/MedicalInformation";
 import {
-  formatDate,
-  getRollingOneYearAgoForFilters,
-} from "../../helpers/activeOrInactiveMembership";
+  activeMembershipFilter,
+  expiringMembershipFilter,
+  inactiveMembershipFilter,
+  membershipToday,
+} from "@orwa/membership-status";
 import DateRangeFilter from "./DateRangeFilter";
 import { SavedFiltersSection } from "../../../_components/SavedFiltersSection";
 import { isSelected, toggleFilter } from "../../../conference/helpers/selectFilters";
@@ -25,10 +27,7 @@ import ContactTitleFilter from "./ContactTitleFilter";
 const WaterSystemFilter = () => {
   const { filterValues } = useListFilterContext();
 
-  const rollingOneYearAgo = new Date();
-  rollingOneYearAgo.setFullYear(rollingOneYearAgo.getFullYear() - 1);
-  const oneYearAgoPlusOneMonth = new Date(rollingOneYearAgo);
-  oneYearAgoPlusOneMonth.setMonth(oneYearAgoPlusOneMonth.getMonth() + 1);
+  const today = membershipToday();
 
   return !filterValues ? (
     <Loading />
@@ -46,44 +45,14 @@ const WaterSystemFilter = () => {
             "payment_previous_date",
           ]}
         />
-        {/* Align with list: active ≈ last payment within the past year + not null (simple model; overlap edge cases may still differ). */}
+        {/* The one membership definition (`@orwa/membership-status`): Strapi
+            stores the expiration, "Member" = expiration after today. */}
         <FilterList label="Member Status" icon={<BadgeIcon />}>
-          <FilterListItem
-            label="Member"
-            value={{
-              $and: [
-                { payment_last_date: { $notNull: true } },
-                {
-                  payment_last_date: {
-                    $gte: getRollingOneYearAgoForFilters(),
-                  },
-                },
-              ],
-            }}
-          />
-          <FilterListItem
-            label="Non Member"
-            value={{
-              $or: [
-                {
-                  payment_last_date: {
-                    $lt: getRollingOneYearAgoForFilters(),
-                  },
-                },
-                { payment_last_date: { $null: true } },
-              ],
-            }}
-          />
+          <FilterListItem label="Member" value={activeMembershipFilter(today)} />
+          <FilterListItem label="Non Member" value={inactiveMembershipFilter(today)} />
           <FilterListItem
             label="Expiring in 1 month"
-            value={{
-              payment_last_date: {
-                $between: [
-                  formatDate(rollingOneYearAgo),
-                  formatDate(oneYearAgoPlusOneMonth),
-                ],
-              },
-            }}
+            value={expiringMembershipFilter(30, today)}
           />
         </FilterList>
         <FilterList label="RD Funded" icon={<MoneyIcon />}>
