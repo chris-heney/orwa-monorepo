@@ -134,7 +134,7 @@ export const scholarshipsModule: ModuleManifest = {
       },
       actions: [
         printApplicationAction,
-        editRecordAction("scholarship-applications", { label: "Review" }),
+        editRecordAction("scholarship-applications"),
       ],
       body: ScholarshipShow,
     },

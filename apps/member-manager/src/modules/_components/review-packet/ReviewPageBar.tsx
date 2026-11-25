@@ -33,7 +33,7 @@ const ReviewPageBar = ({
           </Button>
           {extraActions}
           {showEdit ? (
-            <EditButton sx={{ color: "white" }} label="Review" />
+            <EditButton sx={{ color: "white" }} label="Edit" />
           ) : null}
         </>
       }

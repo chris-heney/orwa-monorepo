@@ -244,7 +244,7 @@ export const awardsModule: ModuleManifest = {
       actions: [
         // Print this nomination's packet — same dialog as Print Selected.
         printRecordAction("award-nominations", awardPrintAdapter),
-        editRecordAction("award-nominations", { label: "Review" }),
+        editRecordAction("award-nominations"),
       ],
       body: AwardShow,
     },
