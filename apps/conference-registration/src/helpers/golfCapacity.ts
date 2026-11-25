@@ -1,23 +1,12 @@
-import { ITicketOption, ITicketPayload } from "../types/types";
-import { ticketMatchesContext, ticketNameRepresents } from "./ticketMatchesContext";
+import { ITicketPayload } from "../types/types";
+import { countsAgainstGolfCapacity } from "@orwa/conference-contest";
 /**
- * Golf tournament capacity (conference.available_contestants).
- *
- * Mirrors the Strapi webhook's counting exactly (helpers/
- * contestant-capacity.ts). Per binding user directive (2026-09-07): ANY
- * contestant-routed ticket whose name CONTAINS "Golfer" (case-insensitive)
- * consumes a slot. Legacy no-context routing recognizes names containing
- * Golfer/Fisher/Contestant. Fisher tickets never count. The field is a live remaining counter and can be negative after
- * an oversell — always clamp to zero before comparing.
+ * Golf tournament capacity (conference.available_contestants). Which tickets
+ * consume a slot is decided ONLY by @orwa/conference-contest — the same module
+ * the Strapi webhook enforces with. The field is a live remaining counter and
+ * can be negative after an oversell — always clamp to zero before comparing.
  */
-export const GOLF_CAPACITY_NAME_SUBSTRING = "golfer";
-
-export const countsAgainstGolfCapacity = (
-  ticketType: Pick<ITicketOption, "name" | "context"> | null | undefined
-): boolean =>
-  !!ticketType &&
-  ticketMatchesContext(ticketType, "Contestant") &&
-  ticketNameRepresents(ticketType.name ?? "", GOLF_CAPACITY_NAME_SUBSTRING);
+export { countsAgainstGolfCapacity };
 
 /**
  * Golf slots consumed by the cart. `excludeIndex` skips one row — used when

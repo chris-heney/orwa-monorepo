@@ -177,11 +177,17 @@ const ContestantModal: React.FC<ContestantModalProps> = ({
   const priceOf = (ticketOption: { price_online?: number; price_event?: number } | null) =>
     ticketOption ? priceFor(ticketOption, priceTier) : undefined;
 
+  // A golf-only (contestant-only checkout) buyer is not attending otherwise,
+  // so they pay the "Golfer - Contestant Only" tier when the conference sells
+  // one (resolveContestantTicket falls back to the add-on ticket if not).
+  const defaultTierFor = (targetSport: ContestantSport | null): ContestantTier | undefined =>
+    isContestantOnly && targetSport === "golf" ? "standalone" : undefined;
+
   const effectiveTier: ContestantTier | undefined = needsFisherTier
     ? (fisherTier ?? undefined)
     : needsParticipantTier
       ? (participantTier ?? undefined)
-      : undefined;
+      : defaultTierFor(sport);
 
   const resolvedTicket = useMemo(() => {
     if (!sport) return null;
@@ -212,7 +218,7 @@ const ContestantModal: React.FC<ContestantModalProps> = ({
     const option = resolveContestantTicket({
       ticketOptions: TicketOptions,
       sport: nextSport,
-      tier,
+      tier: tier ?? defaultTierFor(nextSport),
     });
     if (!option) return;
     // Never apply a capacity-consuming Golfer ticket past the cap. Callers

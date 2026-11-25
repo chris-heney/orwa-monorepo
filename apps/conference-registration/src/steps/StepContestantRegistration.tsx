@@ -1,22 +1,26 @@
+import { useFormContext } from "react-hook-form";
 import { useRegistrationOptions } from "../AppContextProvider";
 import { ticketMatchesContext } from "../helpers/ticketMatchesContext";
 import StepContestants from "./StepContestants";
 import StepWaterContestant from "./StepWaterContestant";
 
 /**
- * Fall Conference: Golfer / Fisher tickets → StepContestants.
- * Annual Conference: Water Taste Test registration addons → StepWaterContestant.
- * A conference can expose either or both.
+ * Contestant tickets (golf / fishing) → StepContestants.
+ * Water Taste Test registration addons → StepWaterContestant, only when the
+ * buyer opted in on the Type step ("Optional add-ons"), so a conference can
+ * sell golf AND the taste test without forcing one on the other's buyers.
  */
 const StepContestantRegistration = () => {
   const { TicketOptions, RegistrationAddons } = useRegistrationOptions();
+  const { watch } = useFormContext();
+  const wantsWaterTaste = Boolean(watch("showContestantsStep"));
 
   const hasContestantTickets = TicketOptions.some((ticket) =>
     ticketMatchesContext(ticket, "Contestant")
   );
-  const hasContestantAddons = RegistrationAddons.some(
-    (addon) => addon.context === "Contestant"
-  );
+  const hasContestantAddons =
+    wantsWaterTaste &&
+    RegistrationAddons.some((addon) => addon.context === "Contestant");
 
   if (!hasContestantTickets && !hasContestantAddons) {
     return (

@@ -676,6 +676,8 @@ export interface IRegistrationPayload {
   booths: IBoothPayload[] | [];
   sponsors: ISponsorPayload[] | [];
   registrationAddonIds: Identifier[] | [];
+  /** Buyer opted into the Water Taste Test on the Type step ("Optional add-ons"). */
+  showContestantsStep?: boolean;
   registrationExtrasIds: Identifier[] | [];
   passport_id?: number; // will be set via query param IF there is one.
   registrationType: "Vendor" | "Attendee" | "Contestant" | "Sponsor" | null;

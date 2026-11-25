@@ -3,6 +3,7 @@ import TournamentRules from "../assets/tournament-rules.jpg?format=webp";
 import { useGetContestants } from "../helpers/API";
 import { activeContestants } from "../helpers/contestantStatus";
 import { IContestant } from "../types/IContestant";
+import { contestSportOf } from "@orwa/conference-contest";
 
 interface ITeam {
   team: string;
@@ -22,16 +23,19 @@ type RosterKind = "golfer" | "fisher";
  * Prefer ticket name; fall back to type for legacy rows.
  */
 const resolveRosterKind = (record: IContestant): RosterKind | null => {
-  const ticketName =
+  const ticket =
     record.conference_ticket != null &&
     typeof record.conference_ticket === "object"
-      ? record.conference_ticket.name
+      ? record.conference_ticket
       : undefined;
-  const raw = (ticketName || record.type || "").toLowerCase();
-  if (!raw || raw === "contestant") return null;
-  if (raw === "golfer" || raw.includes("golf")) return "golfer";
-  if (raw === "fisher" || raw.includes("fish") || raw.includes("bass"))
-    return "fisher";
+  // One golf/fishing rule for every app (@orwa/conference-contest).
+  const sport = ticket ? contestSportOf(ticket) : null;
+  if (sport === "golf") return "golfer";
+  if (sport === "fish") return "fisher";
+  // Legacy rows: the sport lived on contestant.type ("Golfer" / "Fisher").
+  const legacy = (record.type || "").toLowerCase();
+  if (legacy === "golfer") return "golfer";
+  if (legacy === "fisher") return "fisher";
   return null;
 };
 

@@ -1,3 +1,4 @@
+import { isContestantOnlyTier } from "@orwa/conference-contest";
 import { PriceTier, priceFor } from "./priceTier";
 import { ITicketOption } from "../types/types";
 import { ticketMatchesContext } from "./ticketMatchesContext";
@@ -15,7 +16,7 @@ import { ticketMatchesContext } from "./ticketMatchesContext";
  */
 export const isStandaloneContestantTicket = (
   ticket: Pick<ITicketOption, "name"> | null | undefined
-): boolean => /contestant\s*only/i.test(ticket?.name ?? "");
+): boolean => isContestantOnlyTier(ticket);
 
 export type RegistrationTypeValue =
   | "Attendee"

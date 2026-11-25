@@ -11,6 +11,9 @@ export type IConferenceVenue = {
 export type conferenceStatus = "Online Registration" | "Online Registration Closed" | "Kiosk Registration" | "Coming Soon" | "Archived" | "Closed"
 
 export interface IConference {
+  /** Populated by `?populate=*` — drives the Tournament / Water Taste Test tabs. */
+  conference_tickets?: Array<{ name?: string | null; context?: string | null }>;
+  registration_addons?: Array<{ context?: string | null }>;
     id: number
     documentId?: string
     venue: IConferenceVenue | null

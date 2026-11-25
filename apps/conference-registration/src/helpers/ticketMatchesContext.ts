@@ -1,19 +1,15 @@
 import { ITicketOption, ticketType } from "../types/types";
+import { isContestantTicket, ticketNameRepresents } from "@orwa/conference-contest";
+
+export { ticketNameRepresents };
 
 const NAME_FALLBACKS: Record<ticketType, string[]> = {
   // Keep this tight — VIP/Staff/etc. stay admin-only via isAdminView.
   Attendee: ["Attendee", "Guest"],
   Vendor: ["Vendor"],
   Guest: ["Guest"],
-  Contestant: ["Golfer", "Fisher", "Contestant"],
-};
-
-export const ticketNameRepresents = (ticketName: string, label: string): boolean => {
-  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pluralSuffix = label.toLowerCase() === "golfer" ? "s?" : "";
-  const token = new RegExp(`^\\s*${escaped}${pluralSuffix}([^a-z0-9]|$)`, "i");
-  const negated = new RegExp(`(^|[^a-z0-9])non[-\\s]+${escaped}${pluralSuffix}([^a-z0-9]|$)`, "i");
-  return token.test(ticketName) && !negated.test(ticketName);
+  // Contestant routing is owned by @orwa/conference-contest (below).
+  Contestant: [],
 };
 
 /**
@@ -25,6 +21,8 @@ export const ticketMatchesContext = (
   context: ticketType
 ): boolean => {
   if (!ticket) return false;
+  // One contestant rule for every app (golf / fishing / legacy names).
+  if (context === "Contestant") return isContestantTicket(ticket);
   if (ticket.context === context) return true;
   if (ticket.context) return false;
 

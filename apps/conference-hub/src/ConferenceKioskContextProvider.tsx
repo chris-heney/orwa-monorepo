@@ -23,6 +23,7 @@ import Dashboard from "./sections/dashboard";
 import Schedule from "./sections/schedule";
 import Loading from "./components/Loading";
 import WaterContestantsShowcase from "./sections/water-contesants";
+import { conferenceHasTournament } from "@orwa/conference-contest";
 
 export const ConferenceKioskProvider = createContext<IConferenceKioskProvider>({
   conferenceId: "",
@@ -97,16 +98,20 @@ const ConferenceKioskContextProvider = ({ children }: PropsWithChildren) => {
             : [{ name: "Showcase", component: <Showcase /> }]),
           { name: "Sponsors", component: <SponsorShowcaseTab /> },
           { name: "Booths", component: <Booths /> },
+          // Contest tabs follow the conference's DATA, never its id:
+          // golf/fishing tickets → Tournament; taste-test add-ons → Water Taste Test.
           {
             name: "Tournament",
-            show: conferenceId === "3",
+            show: conferenceHasTournament(conference?.conference_tickets),
             component: <Tournament />,
-          }, // ONLY FOR FALL CONFERENCE
+          },
           {
             name: "Water Taste Test",
-            show: conferenceId === "1",
+            show: (conference?.registration_addons ?? []).some((addon) =>
+              /^contestants?$/i.test(String(addon?.context ?? ""))
+            ),
             component: <WaterContestantsShowcase />,
-          }, // ONLY FOR Annual CONFERENCE
+          },
           { name: "Feedback", component: <FeedbackForm /> },
           {
             name: "Buy Tickets",

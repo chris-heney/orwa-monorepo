@@ -41,6 +41,7 @@ import {
   saveAdminView,
 } from "./helpers/adminViewPersistence";
 import { detectTestMode } from "./helpers/detectTestMode";
+import { golfSoldThroughSource, isGolfTicket } from "@orwa/conference-contest";
 import { PriceTier, resolvePriceTier } from "./helpers/priceTier";
 
 export const ConferenceId = createContext<string | null>(null);
@@ -211,7 +212,11 @@ const AppContextProvider = ({ children }: PropsWithChildren) => {
           (conference: IConference) => conference.id === parseInt(conferenceId)
         ) as IConference,
         AllConferenceOptions: conferenceData as unknown as IConference[],
-        TicketOptions: ticketsData as unknown as ITicketOption[],
+        // Golf is sold only through online registration — never at the
+        // kiosk (the webhook enforces the same rule).
+        TicketOptions: (ticketsData as unknown as ITicketOption[]).filter(
+          (ticket) => golfSoldThroughSource(registrationSource) || !isGolfTicket(ticket)
+        ),
         ExtraOptions: extrasData as unknown as IExtraOption[],
         SponsorshipOptions: sponsorshipData as unknown as ISponsorshipOption[],
         AssociateOptions: associatesData as unknown as IAssociateOption[],

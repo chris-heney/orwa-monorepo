@@ -1,27 +1,22 @@
 import { ITicketOption } from "../types/types";
-import { ticketMatchesContext } from "./ticketMatchesContext";
+import {
+  contestSportOf,
+  contestSportsOffered,
+  type ContestSport,
+} from "@orwa/conference-contest";
 
-export type ContestantSport = "golf" | "fish";
+/**
+ * Golf / fishing classification — thin wrappers over @orwa/conference-contest
+ * (shared with Strapi, the hub and Member Manager). golf ⇔ the ticket counts
+ * against golf capacity (name leads with "Golfer").
+ */
+export type ContestantSport = ContestSport;
 
 export const contestantSportOf = (
-  ticket: Pick<ITicketOption, "name"> | null | undefined
-): ContestantSport | null => {
-  const name = ticket?.name ?? "";
-  if (/golf/i.test(name)) return "golf";
-  if (/fish/i.test(name)) return "fish";
-  return null;
-};
+  ticket: Pick<ITicketOption, "name"> & { context?: string | null } | null | undefined
+): ContestantSport | null => contestSportOf(ticket);
 
-/** Unique sports present among Contestant-context tickets. */
+/** Unique sports present among Contestant-context tickets (golf first). */
 export const availableContestantSports = (
   tickets: ITicketOption[] | null | undefined
-): ContestantSport[] => {
-  const sports = new Set<ContestantSport>();
-  for (const ticket of tickets ?? []) {
-    if (!ticketMatchesContext(ticket, "Contestant")) continue;
-    const sport = contestantSportOf(ticket);
-    if (sport) sports.add(sport);
-  }
-  const order: ContestantSport[] = ["golf", "fish"];
-  return order.filter((sport) => sports.has(sport));
-};
+): ContestantSport[] => contestSportsOffered(tickets);

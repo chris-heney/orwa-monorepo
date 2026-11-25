@@ -39,6 +39,7 @@ import {
   remainingGolfCapacity,
 } from "../helpers/golfCapacity";
 import { isStandaloneContestantTicket } from "../helpers/contestantTicketTiers";
+import { isFishTicket } from "@orwa/conference-contest";
 import {
   PAYMENT_RISK_MESSAGE,
   shouldLockRegistrationSubmit,
@@ -100,13 +101,13 @@ const StepNavigation = () => {
     const onContestantStep =
       currentStepLabel === "Contestants" || currentStepLabel === "Golf/Bass";
 
-    // Water Taste Test (Annual) requires an addon selection on this step.
-    // Fall tournament uses contestant tickets and may be skipped with none
-    // added — except contestant-only registrations, which exist solely to
-    // buy contestant tickets.
-    const hasWaterTasteAddons = (RegistrationAddons ?? []).some(
-      (addon) => addon.context === "Contestant"
-    );
+    // Water Taste Test requires an addon selection — but only from buyers
+    // who opted into it on the Type step. Golf/fishing tickets may be skipped
+    // with none added — except contestant-only registrations, which exist
+    // solely to buy contestant tickets.
+    const hasWaterTasteAddons =
+      Boolean(payload?.showContestantsStep) &&
+      (RegistrationAddons ?? []).some((addon) => addon.context === "Contestant");
     if (
       hasWaterTasteAddons &&
       payload?.registrationAddonIds?.length === 0 &&
@@ -138,8 +139,8 @@ const StepNavigation = () => {
     for (const ticket of contestantTickets) {
       const isFishAddonAttach =
         Boolean(ticket.previous_registration_id) ||
-        (/fish/i.test(ticket.ticket_type?.name ?? "") &&
-          !/contestant\s*only/i.test(ticket.ticket_type?.name ?? "") &&
+        (isFishTicket(ticket.ticket_type) &&
+          !isStandaloneContestantTicket(ticket.ticket_type) &&
           payload.registration_type === "Contestant");
 
       if (isFishAddonAttach) {
