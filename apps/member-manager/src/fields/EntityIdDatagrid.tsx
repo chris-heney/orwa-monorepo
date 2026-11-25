@@ -11,6 +11,7 @@ import {
   EditableDatagridConfigurable as RaEditableDatagridConfigurable,
 } from "@react-admin/ra-editable-datagrid";
 import { ensureEntityIdColumn } from "./ensureEntityIdColumn";
+import { columnsSignature } from "./columnsSignature";
 
 type WithChildren = { children?: React.ReactNode };
 
@@ -43,10 +44,7 @@ export const registeredColumnsFor = (
               }),
     }));
 
-export const columnsSignature = (columns: ColumnMeta[] | undefined): string =>
-  JSON.stringify(
-    (columns ?? []).map((c) => [String(c.index), c.source ?? null, c.label ?? null])
-  );
+export { columnsSignature } from "./columnsSignature";
 
 /**
  * react-admin re-registers `preferences.<key>.availableColumns` only when the
@@ -54,6 +52,9 @@ export const columnsSignature = (columns: ColumnMeta[] | undefined): string =>
  * with the same number of columns (or entries whose labels were never
  * stored) survives indefinitely — and the Columns picker plus every CSV export
  * read those stale entries. Rewrite them whenever the signature differs.
+ *
+ * The signature ignores ORDER: dragging in the Columns picker reorders the
+ * stored array on purpose, and an order-sensitive check undid every drag.
  */
 const useRegisteredColumnsInSync = (
   columns: React.ReactNode,
