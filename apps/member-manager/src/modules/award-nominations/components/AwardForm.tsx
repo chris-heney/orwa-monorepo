@@ -38,6 +38,7 @@ import {
   type AwardTypeRecord,
 } from "../helpers/awardTypes";
 import { AWARD_STATUSES } from "../helpers/listFilters";
+import { isSystemOfTheYearAward } from "../helpers/nominationPrintModel";
 
 const AWARD_BACK = "/orwa-awards/dashboard";
 
@@ -50,6 +51,17 @@ const WinnerBridge = ({ record }: { record: Record<string, unknown> | undefined 
       pendingStatus={pendingStatus ?? null}
     />
   );
+};
+
+/**
+ * Renders its children only while the form's Award Type is System of the Year
+ * (same rule as the public nomination form). Watches the live select, so
+ * changing the type shows/hides the section immediately; hidden fields keep
+ * their stored values.
+ */
+const SystemOfTheYearOnly = ({ children }: { children: React.ReactNode }) => {
+  const awardType = useWatch({ name: "award_type" }) as string | undefined;
+  return isSystemOfTheYearAward(awardType) ? <>{children}</> : null;
 };
 
 const AwardForm = () => {
@@ -419,36 +431,39 @@ const AwardForm = () => {
             </ReviewSectionCard>
           </Grid>
 
-          <Grid item xs={12}>
-            <ReviewSectionCard title="Board Members & Employees">
-              <Grid container spacing={2}>
-                <Grid item xs={12} md={6}>
-                  <SelectInput
-                    source="board_list_method"
-                    label="Provide Board Members & Employee List via"
-                    choices={BOARD_LIST_METHOD_CHOICES}
-                    fullWidth
-                    sx={fullFieldSx}
-                  />
+          {/* Board list is a System of the Year requirement only. */}
+          <SystemOfTheYearOnly>
+            <Grid item xs={12}>
+              <ReviewSectionCard title="Board Members & Employees">
+                <Grid container spacing={2}>
+                  <Grid item xs={12} md={6}>
+                    <SelectInput
+                      source="board_list_method"
+                      label="Provide Board Members & Employee List via"
+                      choices={BOARD_LIST_METHOD_CHOICES}
+                      fullWidth
+                      sx={fullFieldSx}
+                    />
+                  </Grid>
+                  <Grid item xs={12}>
+                    <MediaLink
+                      file={record?.board_list_file}
+                      label="Upload Board Member & Employee List"
+                    />
+                  </Grid>
+                  <Grid item xs={12}>
+                    <ArrayInput source="board_members" label="Board Members & Employees">
+                      <SimpleFormIterator inline>
+                        <TextInput source="first" label="First Name" />
+                        <TextInput source="last" label="Last Name" />
+                        <TextInput source="title" label="Title / Position" />
+                      </SimpleFormIterator>
+                    </ArrayInput>
+                  </Grid>
                 </Grid>
-                <Grid item xs={12}>
-                  <MediaLink
-                    file={record?.board_list_file}
-                    label="Upload Board Member & Employee List"
-                  />
-                </Grid>
-                <Grid item xs={12}>
-                  <ArrayInput source="board_members" label="Board Members & Employees">
-                    <SimpleFormIterator inline>
-                      <TextInput source="first" label="First Name" />
-                      <TextInput source="last" label="Last Name" />
-                      <TextInput source="title" label="Title / Position" />
-                    </SimpleFormIterator>
-                  </ArrayInput>
-                </Grid>
-              </Grid>
-            </ReviewSectionCard>
-          </Grid>
+              </ReviewSectionCard>
+            </Grid>
+          </SystemOfTheYearOnly>
 
           <Grid item xs={12}>
             <ReviewSectionCard title="Photographs & Documents">

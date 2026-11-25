@@ -19,6 +19,7 @@ import {
   watersystemCounty,
   watersystemName,
 } from "../helpers/recordDisplay";
+import { isSystemOfTheYearAward } from "../helpers/nominationPrintModel";
 
 export type AwardRecord = Record<string, unknown> & {
   nominee_name?: string;
@@ -240,24 +241,27 @@ const AwardShow = () => {
         </PacketField>
       </PacketSection>
 
-      <PacketSection title="Board Members & Employees" columns={1}>
-        <PacketField
-          label="Provide Board Members & Employee List via"
-          value={record?.board_list_method}
-        />
-        <PacketField label="Upload Board Member & Employee List" span>
-          <MediaLink
-            file={record?.board_list_file}
-            label="Board Member & Employee List"
-            variant="packet"
+      {/* Board list is a System of the Year requirement only. */}
+      {isSystemOfTheYearAward(record?.award_type as string | undefined) && (
+        <PacketSection title="Board Members & Employees" columns={1}>
+          <PacketField
+            label="Provide Board Members & Employee List via"
+            value={record?.board_list_method}
           />
-        </PacketField>
-        <PacketField
-          label="Board Members & Employees"
-          value={boardMembersSummary(record?.board_members)}
-          span
-        />
-      </PacketSection>
+          <PacketField label="Upload Board Member & Employee List" span>
+            <MediaLink
+              file={record?.board_list_file}
+              label="Board Member & Employee List"
+              variant="packet"
+            />
+          </PacketField>
+          <PacketField
+            label="Board Members & Employees"
+            value={boardMembersSummary(record?.board_members)}
+            span
+          />
+        </PacketSection>
+      )}
 
       <PacketSection title="Supporting Documents" columns={1}>
         <PacketField label="Supporting Documents" span>
