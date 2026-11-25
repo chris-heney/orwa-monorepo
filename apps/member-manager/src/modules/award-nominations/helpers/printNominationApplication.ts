@@ -22,7 +22,6 @@ import {
   displayValue,
   formatCount,
   formatEstablishedDate,
-  isPersonNomineeAward,
   isSystemOfTheYearAward,
   nominationApplicationFilename,
   nominationPacketYear,
@@ -44,13 +43,11 @@ import {
   drawContactPair,
   drawEmployeeCard,
   drawEstCard,
-  drawFactCard,
   drawMeteredCard,
   drawWell,
   measureContactPair,
   measureEmployeeCard,
   measureEstCard,
-  measureFactCard,
   measureMeteredCard,
   measureSidebar,
   type ChromeFonts,
@@ -256,6 +253,29 @@ const drawRunningHeader = (layout: Layout) => {
   layout.y = Math.min(layout.y, ruleY - 14);
 };
 
+/** Centred single line; returns nothing (caller moves the cursor). */
+const drawCentered = (
+  layout: Layout,
+  text: string,
+  font: PDFFont,
+  size: number,
+  baseline: number,
+  color: ReturnType<typeof rgb>
+) => {
+  const line = fitText(text, font, size, layout.contentWidth);
+  layout.page.drawText(line, {
+    x: (layout.width - font.widthOfTextAtSize(line, size)) / 2,
+    y: baseline,
+    size,
+    font,
+    color,
+  });
+};
+
+/**
+ * Navy band with the association kicker over the form title, both centred.
+ * Award name and year live in the lead titles below, next to the nominee.
+ */
 const drawCover = (layout: Layout) => {
   const { page, bold, width, height } = layout;
   const bandBottom = height - COVER_BAND_H;
@@ -276,127 +296,45 @@ const drawCover = (layout: Layout) => {
 
   const kickerAscent = fontAscent(bold, COVER_KICKER_SIZE);
   const titleAscent = fontAscent(bold, COVER_TITLE_SIZE);
-  const kickerDescent = fontDescent(bold, COVER_KICKER_SIZE);
   const stackH = kickerAscent + COVER_ROW_GAP + titleAscent;
   const topPad = Math.max(COVER_BAND_PAD, (COVER_BAND_H - stackH) / 2);
   const kickerBaseline = height - topPad - kickerAscent;
   const titleBaseline = kickerBaseline - COVER_ROW_GAP - titleAscent;
-  const rightMax = Math.min(220, layout.contentWidth * 0.38);
-  const rightEdge = width - MARGIN_RIGHT - HEADER_RIGHT_INSET;
-  const leftMax = Math.max(120, rightEdge - rightMax - TEXT_X - 16);
-
-  const kicker = fitText(
-    "OKLAHOMA RURAL WATER ASSOCIATION",
-    bold,
-    COVER_KICKER_SIZE,
-    leftMax
-  );
-  const title = fitText(
-    "Award Nomination Application",
-    bold,
-    COVER_TITLE_SIZE,
-    leftMax
-  );
-  page.drawText(kicker, {
-    x: TEXT_X,
-    y: kickerBaseline,
-    size: COVER_KICKER_SIZE,
-    font: bold,
-    color: GOLD,
-  });
-  page.drawText(title, {
-    x: TEXT_X,
-    y: titleBaseline,
-    size: COVER_TITLE_SIZE,
-    font: bold,
-    color: WHITE,
-  });
-
-  const awardType = fitText(
-    String(layout.record.award_type || "").trim(),
-    bold,
-    COVER_KICKER_SIZE,
-    rightMax
-  );
-  if (awardType) {
-    page.drawText(awardType, {
-      x: rightEdge - bold.widthOfTextAtSize(awardType, COVER_KICKER_SIZE),
-      y: kickerBaseline,
-      size: COVER_KICKER_SIZE,
-      font: bold,
-      color: GOLD,
-    });
-  }
-
-  const yearText = fitText(
-    formatPacketYear(nominationPacketYear(layout.record)),
-    bold,
-    COVER_TITLE_SIZE,
-    rightMax
-  );
-  page.drawText(yearText, {
-    x: rightEdge - bold.widthOfTextAtSize(yearText, COVER_TITLE_SIZE),
-    y: titleBaseline,
-    size: COVER_TITLE_SIZE,
-    font: bold,
-    color: WHITE,
-  });
-
-  const belowKicker = kickerBaseline - kickerDescent;
-  const aboveTitle = titleBaseline + titleAscent;
-  const ruleY = (belowKicker + aboveTitle) / 2;
-  const kickerWidth = bold.widthOfTextAtSize(kicker, COVER_KICKER_SIZE);
-  const ruleEnd = Math.min(TEXT_X + kickerWidth, rightEdge - rightMax - 12);
-  if (ruleEnd > TEXT_X + 12) {
-    page.drawLine({
-      start: { x: TEXT_X, y: ruleY },
-      end: { x: ruleEnd, y: ruleY },
-      thickness: 0.7,
-      color: GOLD,
-    });
-  }
+  drawCentered(layout, "OKLAHOMA RURAL WATER ASSOCIATION", bold, COVER_KICKER_SIZE, kickerBaseline, GOLD);
+  drawCentered(layout, "Award Nomination Application", bold, COVER_TITLE_SIZE, titleBaseline, WHITE);
 
   layout.y = bandBottom - COVER_GOLD_EDGE_H - 18;
 };
 
+/**
+ * Centred lead under the band: who the award is for (the person, or the
+ * system for System of the Year), then the award name, then the year. The
+ * system name for individual awards is already on the identity bar below.
+ */
 const drawLeadTitles = (layout: Layout) => {
-  const h1Size = 20;
-  const h1 = systemNameAsPrinted(layout.record) || "—";
-  const h1Lines = wrapLines(h1, layout.bold, h1Size, layout.contentWidth);
-  const h1Lead = fontAscent(layout.bold, h1Size) + 6;
-  for (const line of h1Lines.slice(0, 3)) {
-    ensureSpace(layout, h1Lead + 4);
-    layout.y -= fontAscent(layout.bold, h1Size);
-    layout.page.drawText(line, {
-      x: TEXT_X,
-      y: layout.y,
-      size: h1Size,
-      font: layout.bold,
-      color: NAVY,
-    });
-    layout.y -= 6;
+  const record = layout.record;
+  const headline =
+    (isSystemOfTheYearAward(record.award_type)
+      ? systemNameAsPrinted(record)
+      : nomineeNameAsPrinted(record) || systemNameAsPrinted(record)) || "—";
+  const rows: Array<{ text: string; size: number; color: ReturnType<typeof rgb>; gap: number }> = [];
+  for (const line of wrapLines(headline, layout.bold, 20, layout.contentWidth).slice(0, 3)) {
+    rows.push({ text: line, size: 20, color: GOLD, gap: 6 });
   }
-  if (isPersonNomineeAward(layout.record)) {
-    const h2Size = 13;
-    const h2Lines = wrapLines(
-      nomineeNameAsPrinted(layout.record),
-      layout.bold,
-      h2Size,
-      layout.contentWidth
-    );
-    const h2Lead = fontAscent(layout.bold, h2Size) + 5;
-    for (const line of h2Lines.slice(0, 2)) {
-      ensureSpace(layout, h2Lead + 4);
-      layout.y -= fontAscent(layout.bold, h2Size);
-      layout.page.drawText(line, {
-        x: TEXT_X,
-        y: layout.y,
-        size: h2Size,
-        font: layout.bold,
-        color: GOLD,
-      });
-      layout.y -= 5;
-    }
+  const awardType = String(record.award_type || "").trim();
+  if (awardType) rows.push({ text: awardType, size: 13, color: NAVY, gap: 4 });
+  rows.push({
+    text: formatPacketYear(nominationPacketYear(record)),
+    size: 11,
+    color: MUTED,
+    gap: 4,
+  });
+  for (const row of rows) {
+    const ascent = fontAscent(layout.bold, row.size);
+    ensureSpace(layout, ascent + row.gap + 4);
+    layout.y -= ascent;
+    drawCentered(layout, row.text, layout.bold, row.size, layout.y, row.color);
+    layout.y -= row.gap;
   }
   layout.y -= 10;
 };
@@ -648,7 +586,7 @@ const drawSystemOverview = (layout: Layout) => {
   const est = formatEstablishedDate(record.operation_start_date);
   sidebarParts.push(measureEstCard(fonts, metrics));
   if (!isSystemOfTheYearAward(record.award_type) && record.employment_date) {
-    sidebarParts.push(measureFactCard(fonts, metrics));
+    sidebarParts.push(measureEstCard(fonts, metrics));
   }
   sidebarParts.push(measureMeteredCard(fonts, metrics));
   const employeeRows: EmployeeRow[] = isSystemOfTheYearAward(record.award_type)
@@ -698,15 +636,16 @@ const drawSystemOverview = (layout: Layout) => {
   );
   sideTop -= CARD_GAP;
   if (!isSystemOfTheYearAward(record.award_type) && record.employment_date) {
-    sideTop -= drawFactCard(
+    // Same centred card as EST so the two dates line up.
+    sideTop -= drawEstCard(
       layout.page,
       fonts,
       metrics,
       sideInnerX,
       sideTop,
       sideInnerW,
-      "DATE EMPLOYED",
-      formatEstablishedDate(record.employment_date) || displayValue(record.employment_date)
+      formatEstablishedDate(record.employment_date) || displayValue(record.employment_date),
+      "DATE EMPLOYED"
     );
     sideTop -= CARD_GAP;
   }

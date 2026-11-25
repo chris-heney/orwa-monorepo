@@ -221,6 +221,7 @@ export const measureEstCard = (fonts: ChromeFonts, metrics: TextMetrics) =>
   metrics.fontAscent(fonts.bold, 14) +
   CARD_PAD;
 
+/** Centred date card: muted kicker over a large navy date ("EST", "DATE EMPLOYED"). */
 export const drawEstCard = (
   page: PDFPage,
   fonts: ChromeFonts,
@@ -228,12 +229,13 @@ export const drawEstCard = (
   x: number,
   top: number,
   width: number,
-  dateText: string
+  dateText: string,
+  kickerText = "EST"
 ) => {
   const height = measureEstCard(fonts, metrics);
   const bottom = top - height;
   drawWell(page, x, bottom, width, height, WHITE);
-  const kicker = "EST";
+  const kicker = metrics.fitText(kickerText, fonts.bold, kickerSize, width - CARD_PAD * 2);
   const kickerW = fonts.bold.widthOfTextAtSize(kicker, kickerSize);
   let cursor = top - CARD_PAD - metrics.fontAscent(fonts.bold, kickerSize);
   page.drawText(kicker, {
@@ -400,48 +402,6 @@ export const drawEmployeeCard = (
       color: NAVY,
     });
     rowTop = rowBottom;
-  });
-  return height;
-};
-
-export const measureFactCard = (fonts: ChromeFonts, metrics: TextMetrics) =>
-  CARD_PAD +
-  metrics.fontAscent(fonts.bold, kickerSize) +
-  6 +
-  metrics.fontAscent(fonts.bold, 12) +
-  CARD_PAD;
-
-export const drawFactCard = (
-  page: PDFPage,
-  fonts: ChromeFonts,
-  metrics: TextMetrics,
-  x: number,
-  top: number,
-  width: number,
-  kicker: string,
-  value: string
-) => {
-  const height = measureFactCard(fonts, metrics);
-  const bottom = top - height;
-  drawWell(page, x, bottom, width, height, WHITE);
-  page.drawText(metrics.fitText(kicker, fonts.bold, kickerSize, width - CARD_PAD * 2), {
-    x: x + CARD_PAD,
-    y: top - CARD_PAD - metrics.fontAscent(fonts.bold, kickerSize),
-    size: kickerSize,
-    font: fonts.bold,
-    color: NAVY,
-  });
-  page.drawText(metrics.fitText(value, fonts.bold, 12, width - CARD_PAD * 2), {
-    x: x + CARD_PAD,
-    y:
-      top -
-      CARD_PAD -
-      metrics.fontAscent(fonts.bold, kickerSize) -
-      6 -
-      metrics.fontAscent(fonts.bold, 12),
-    size: 12,
-    font: fonts.bold,
-    color: NAVY,
   });
   return height;
 };
