@@ -18,7 +18,6 @@ import {
   type PacketBuildOptions,
 } from "../../_components/review-packet/packetAppendix";
 import {
-  attachmentTypeLabel,
   orderPacketAttachments,
   type AttachmentSlot,
   type MediaEmbedResult,
@@ -158,6 +157,7 @@ const contact = (...lines: Array<string | null | undefined>): PrintField => ({
   lines: stackLines(...lines),
 });
 
+/** Street / "City, ST zip" lines, regular weight (never bold like a name). */
 const addressStack = (
   street?: string | null,
   city?: string | null,
@@ -165,7 +165,7 @@ const addressStack = (
   zip?: string | null
 ): PrintField => {
   const cityLine = [city, state].filter(Boolean).join(", ");
-  return contact(street, [cityLine, zip].filter(Boolean).join(" "));
+  return { kind: "address", lines: stackLines(street, [cityLine, zip].filter(Boolean).join(" ")) };
 };
 
 const applicantName = (record: ScholarshipPacketRecord) =>
@@ -188,24 +188,28 @@ export const buildScholarshipPrintModel = (
           contact(row.institution || "—", formatMoney(row.amount))
         );
 
-  // Index of the appendix: "Attachment 1 · High School Transcript · file.pdf (PDF)".
+  // Index of the appendix, one line per file ("1  High School Transcript · file.docx"),
+  // so the whole form still fits on the first page.
   const attachmentFields: PrintField[] =
     attachments.length > 0
-      ? attachments.map((item) =>
-          kv(
-            `Attachment ${item.ordinal}`,
-            `${item.label}  ·  ${item.fileName} (${attachmentTypeLabel(item.mime, item.ext)})`
-          )
-        )
+      ? attachments.map((item) => ({
+          kind: "kv" as const,
+          label: String(item.ordinal),
+          value: `${item.label}  ·  ${item.fileName}`,
+          nowrap: true,
+        }))
       : [kv("Attachments", "None uploaded")];
 
   const cards: PrintCard[] = [
     {
+      // The applicant stands out: name bold, then email / phone, then the address.
       title: "Personal Data",
       fields: [
-        kv("Name", applicantName(record) === "Applicant" ? null : applicantName(record)),
-        kv("Email", record.applicant_email),
-        kv("Phone", record.applicant_phone),
+        contact(
+          applicantName(record) === "Applicant" ? null : applicantName(record),
+          record.applicant_email,
+          record.applicant_phone
+        ),
         addressStack(
           record.applicant_street,
           record.applicant_city,
@@ -217,6 +221,10 @@ export const buildScholarshipPrintModel = (
     {
       title: "Eligibility Criteria",
       fields: [
+        kv("Name", formatPersonName(record.eligible_participant_name)),
+        kv("Title", record.eligible_participant_title),
+        kv("Email", record.eligible_participant_email),
+        kv("Phone", record.eligible_participant_phone),
         kv("Water system", record.system_name),
         kv(
           "Relationship",
@@ -224,13 +232,7 @@ export const buildScholarshipPrintModel = (
             ? RELATIONSHIP_LABELS[record.relationship] || record.relationship
             : null
         ),
-        contact(
-          formatPersonName(record.eligible_participant_name),
-          record.eligible_participant_title,
-          record.eligible_participant_email,
-          record.eligible_participant_phone
-        ),
-        contact(formatAddress(record.eligible_participant_address)),
+        kv("Address", formatAddress(record.eligible_participant_address)),
       ],
     },
     {
@@ -238,7 +240,7 @@ export const buildScholarshipPrintModel = (
       fields: [
         kv("School", record.school_name),
         kv("Graduation", asDateString(record.graduation_date) || null),
-        contact(formatAddress(record.school_address)),
+        kv("Address", formatAddress(record.school_address)),
         kv("GPA", record.gpa),
         kv("SAT", record.sat_score),
         kv("ACT", record.act_score),

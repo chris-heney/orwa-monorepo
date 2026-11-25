@@ -38,7 +38,8 @@ const SECTION_BAR_H = 22;
 const ACCENT_W = 3;
 const RULE_CLEARANCE = 3.5;
 const ROW_PAD_Y = 4;
-const MIN_ROW_H = 17;
+// 15 pt rows keep the whole form (with an 8-file attachment index) on one page.
+const MIN_ROW_H = 15;
 const CARD_TOP_GAP = 6;
 const CARD_BODY_GAP = 4;
 const CARD_BOTTOM_PAD = 4;
@@ -131,8 +132,12 @@ export const fitText = (
 };
 
 export type PrintField =
-  | { kind: "kv"; label: string; value: string }
+  /** Label left, value right. `nowrap` keeps the value on one line (ellipsis), for dense indexes. */
+  | { kind: "kv"; label: string; value: string; nowrap?: boolean }
+  /** Contact block: first line (a name) bold and larger, the rest regular. */
   | { kind: "contact"; lines: string[] }
+  /** Postal address: every line regular at value size — never styled like a name. */
+  | { kind: "address"; lines: string[] }
   | { kind: "body"; text: string };
 
 export type PrintCard = {
@@ -311,6 +316,22 @@ const kvLayout = (cardWidth: number, fonts: PrintFonts, label: string) => {
   return { labelText, valueX, valueWidth };
 };
 
+/** Value lines of a kv row: wrapped, or one ellipsized line when `nowrap`. */
+const kvValueLines = (
+  field: Extract<PrintField, { kind: "kv" }>,
+  fonts: PrintFonts,
+  valueWidth: number
+): string[] =>
+  field.nowrap
+    ? [fitText(field.value || "—", fonts.regular, 9, valueWidth)]
+    : wrapLines(field.value || "—", fonts.regular, 9, valueWidth);
+
+/** Contact lines are bold/10 for the first (a name); address lines are all regular/9. */
+const stackLineStyle = (fonts: PrintFonts, kind: "contact" | "address", index: number) =>
+  kind === "contact" && index === 0
+    ? { font: fonts.bold, size: 10, color: INK }
+    : { font: fonts.regular, size: 9, color: MUTED };
+
 const measureField = (
   field: PrintField,
   fonts: PrintFonts,
@@ -319,16 +340,15 @@ const measureField = (
   const inner = cardWidth - CONTENT_INSET * 2;
   if (field.kind === "kv") {
     const { valueWidth } = kvLayout(cardWidth, fonts, field.label);
-    const lines = wrapLines(field.value || "—", fonts.regular, 9, valueWidth);
+    const lines = kvValueLines(field, fonts, valueWidth);
     const firstAscent = Math.max(fontAscent(fonts.bold, 8), fontAscent(fonts.regular, 9));
     return Math.max(MIN_ROW_H, ROW_PAD_Y + firstAscent + Math.max(0, lines.length - 1) * LINE + ROW_PAD_Y);
   }
-  if (field.kind === "contact") {
+  if (field.kind === "contact" || field.kind === "address") {
     const rows = field.lines.length ? field.lines : ["—"];
     let height = ROW_PAD_Y;
     rows.forEach((line, index) => {
-      const font = index === 0 ? fonts.bold : fonts.regular;
-      const size = index === 0 ? 10 : 9;
+      const { font, size } = stackLineStyle(fonts, field.kind as "contact" | "address", index);
       const wrapped = wrapLines(line, font, size, inner);
       height += wrapped.length * (size + 4);
     });
@@ -402,7 +422,7 @@ const drawField = (
     const labelSize = 8;
     const valueSize = 9;
     const { labelText, valueX, valueWidth } = kvLayout(cardWidth, fonts, field.label);
-    const lines = wrapLines(field.value || "—", fonts.regular, valueSize, valueWidth);
+    const lines = kvValueLines(field, fonts, valueWidth);
     const firstAscent = Math.max(
       fontAscent(fonts.bold, labelSize),
       fontAscent(fonts.regular, valueSize)
@@ -427,13 +447,12 @@ const drawField = (
         color: INK,
       });
     });
-  } else if (field.kind === "contact") {
+  } else if (field.kind === "contact" || field.kind === "address") {
     const rows = field.lines.length ? field.lines : ["—"];
     let cursor = top - ROW_PAD_Y;
+    const kind = field.kind;
     rows.forEach((line, index) => {
-      const font = index === 0 ? fonts.bold : fonts.regular;
-      const size = index === 0 ? 10 : 9;
-      const color = index === 0 ? INK : MUTED;
+      const { font, size, color } = stackLineStyle(fonts, kind, index);
       const wrapped = wrapLines(line, font, size, inner);
       for (const row of wrapped) {
         cursor -= fontAscent(font, size);

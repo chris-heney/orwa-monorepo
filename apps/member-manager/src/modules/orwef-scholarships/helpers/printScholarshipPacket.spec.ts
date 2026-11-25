@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFDocument } from "pdf-lib";
-import { setPrintFontLoader } from "../../../helpers/printBrandFonts";
+import { embedPrintFonts, setPrintFontLoader } from "../../../helpers/printBrandFonts";
 import { extractPdfPlainText } from "../../award-nominations/helpers/documentText";
 import {
   SCHOLARSHIP_MEDIA_SLOTS,
@@ -13,6 +13,7 @@ import {
   scholarshipPacketYear,
   type ScholarshipPacketRecord,
 } from "./printScholarshipPacket";
+import { drawScholarshipApplicationForm } from "./scholarshipPrintForm";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tmpDir = resolve(here, "../../../../../../tmp");
@@ -101,6 +102,53 @@ const withUploads = (): ScholarshipPacketRecord => ({
 });
 
 describe("buildScholarshipPrintModel", () => {
+  it("leads Personal Data with the applicant contact block and lists Eligibility as labelled rows", () => {
+    const model = buildScholarshipPrintModel(sampleRecord());
+    const personal = model.cards.find((card) => card.title === "Personal Data");
+    expect(personal?.fields).toEqual([
+      { kind: "contact", lines: ["Jordan Lee Harper", "jordan.harper@example.com", "(918) 555-0142"] },
+      { kind: "address", lines: ["214 Oak Street", "Afton, OK 74331"] },
+    ]);
+    const eligibility = model.cards.find((card) => card.title === "Eligibility Criteria");
+    expect(eligibility?.fields.map((field) => (field.kind === "kv" ? field.label : field.kind))).toEqual([
+      "Name",
+      "Title",
+      "Email",
+      "Phone",
+      "Water system",
+      "Relationship",
+      "Address",
+    ]);
+    expect(eligibility?.fields.at(-1)).toMatchObject({ value: "214 Oak Street\nAfton, OK 74331" });
+    // Addresses are values, never bold name-style contact lines.
+    const school = model.cards.find((card) => card.title === "High School Data");
+    expect(school?.fields.find((field) => field.kind === "kv" && field.label === "Address")).toMatchObject({
+      value: "100 School Road\nAfton, OK 74331",
+    });
+    expect(
+      model.cards
+        .flatMap((card) => card.fields)
+        .some((field) => field.kind === "contact" && /Street|Road/.test(field.lines[0]))
+    ).toBe(false);
+  });
+
+  it("fits the whole form on one page even with eight attachments and long awards", async () => {
+    const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    const record: ScholarshipPacketRecord = {
+      ...withUploads(),
+      awards:
+        "Oklahoma Boys State, Oklahoma Legislative Page Program, Valedictorian, Beta Club, Oklahoma Christian Founder's Scholarship, member of Oklahoma Christian Presidential Leadership Council, Natural Sciences departmental Scholarship.",
+      test_scores: { url: "/uploads/s.png", name: "Screenshot 2026-11-04 at 1.40.19 PM.png", mime: "image/png" },
+      recommendation_letter_1: { url: "/uploads/r1.docx", name: "Jack-Brookshire-recommendation-letter-1.docx", mime: DOCX },
+      recommendation_letter_2: { url: "/uploads/r2.docx", name: "Letter-of-rec.pdf.docx", mime: DOCX },
+    };
+    const attachments = orderScholarshipAttachments(record, { includeSubmissionPdf: true });
+    expect(attachments).toHaveLength(8);
+    const doc = await PDFDocument.create();
+    drawScholarshipApplicationForm(doc, await embedPrintFonts(doc), buildScholarshipPrintModel(record, attachments));
+    expect(doc.getPageCount()).toBe(1);
+  });
+
   it("uses contact cards instead of Recommender 1 email labels", () => {
     const model = buildScholarshipPrintModel(sampleRecord());
     const labels = model.cards.flatMap((card) =>
@@ -135,10 +183,10 @@ describe("buildScholarshipPrintModel", () => {
     expect(card?.title).toBe("Attached Documents (4)");
     const values = (card?.fields || []).map((field) => (field.kind === "kv" ? `${field.label}: ${field.value}` : ""));
     expect(values).toEqual([
-      "Attachment 1: High School Transcript  ·  transcript.pdf (PDF)",
-      "Attachment 2: Essay  ·  essay.pdf (PDF)",
-      "Attachment 3: Biography  ·  bio.pdf (PDF)",
-      "Attachment 4: Photograph  ·  photo.png (PNG image)",
+      "1: High School Transcript  ·  transcript.pdf",
+      "2: Essay  ·  essay.pdf",
+      "3: Biography  ·  bio.pdf",
+      "4: Photograph  ·  photo.png",
     ]);
     expect(values.join(" ")).not.toMatch(/harper_application/);
   });
