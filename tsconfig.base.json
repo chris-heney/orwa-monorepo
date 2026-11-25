@@ -19,6 +19,9 @@
       "@orwa/grant-application-pdf": [
         "apps/strapi/src/shared/grant-application-pdf/index.ts"
       ],
+      "@orwa/conference-contest": [
+        "apps/strapi/src/shared/conference-contest/index.ts"
+      ],
       "@orwa/membership-status": [
         "apps/strapi/src/shared/membership-status/index.ts"
       ],

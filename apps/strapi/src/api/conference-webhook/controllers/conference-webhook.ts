@@ -37,6 +37,10 @@ import {
   golfCapacityMessage,
   isContestantTicket,
 } from "../helpers/contestant-capacity";
+import {
+  TicketVerificationError,
+  verifyRegistrationTickets,
+} from "../helpers/ticket-verification";
 import { conferenceCycleYear } from "../helpers/conference-cycle-year";
 import { PriceTier, priceFor, resolvePriceTier } from "../helpers/price-tier";
 
@@ -144,6 +148,27 @@ export default ({ strapi }) => {
           registrationSource,
           conferenceData?.online_registration_end
         );
+
+        // Reload every line's ticket from the DB (not the browser): refuse
+        // tickets not sold for this conference and golf outside online
+        // registration, and normalise name/context before capacity counting.
+        try {
+          await verifyRegistrationTickets(
+            strapi,
+            tickets,
+            Number(conferenceData?.id ?? conference),
+            registrationSource
+          );
+        } catch (err) {
+          if (err instanceof TicketVerificationError) {
+            strapi.log?.warn?.(
+              `[conference-webhook] ticket verification rejected (conference=${conference}, source=${registrationSource}): ${err.message}`
+            );
+            ctx.body = { result: "error", message: err.message };
+            return;
+          }
+          throw err;
+        }
 
         const isContestantOnlyCheckout = registration_type === "Contestant";
         const contestantTickets: ITicketPayload[] = (tickets ?? []).filter(

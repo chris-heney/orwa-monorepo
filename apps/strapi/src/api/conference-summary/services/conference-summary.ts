@@ -3,6 +3,7 @@
  */
 
 import { findOneById } from "../../../utils/document-compat";
+import { contestSportOf } from "../../../shared/conference-contest";
 
 interface IItemCount {
   name: string;
@@ -225,8 +226,16 @@ export default ({ strapi}) => ({
 
     // Count contestants by type
 
+    // Group by sport from the ticket (`shared/conference-contest`);
+    // `contestant.type` is dead data ("Contestant") on current rows.
     const countTypesContestants = contestants.reduce((acc, contestant) => {
-      const type = contestant.type ? contestant.type : "unknown";
+      const sport = contestSportOf(contestant.conference_ticket);
+      const type =
+        sport === "golf"
+          ? "Golfer"
+          : sport === "fish"
+          ? "Fisher"
+          : contestant.conference_ticket?.name || contestant.type || "unknown";
       acc[type] = (acc[type] || 0) + 1;
       return acc;
     }, {});

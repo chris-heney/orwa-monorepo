@@ -1,50 +1,28 @@
 import type { ITicketPayload } from "../types";
 
+import {
+  countsAgainstGolfCapacity as ticketCountsAgainstGolfCapacity,
+  isContestantTicket as ticketIsContestant,
+} from '../../../shared/conference-contest';
+
 /**
  * Golf tournament capacity enforcement.
  *
  * `conference.available_contestants` ("Available Golf Contestants" in
- * Conference Manager) is a live remaining-slot counter. Per binding user
- * directive (2026-09-07): ANY contestant-routed ticket whose name CONTAINS
- * "Golfer" (case-insensitive) consumes a slot. Legacy no-context routing
- * recognizes names containing Golfer/Fisher/Contestant. Fisher tickets never
- * count. Both the
- * capacity gate and the webhook decrement use this one predicate, and the
- * frontend (`apps/conference-registration/src/helpers/golfCapacity.ts`)
- * mirrors it exactly. The counter can already be negative (2026-09
- * oversell), so remaining capacity is always clamped to zero.
+ * Conference Manager) is a live remaining-slot counter. Which tickets are
+ * contestants / golfers is decided ONLY by `shared/conference-contest`
+ * (a golf ticket's name leads with "Golfer"; "Non-Golfer" never counts) —
+ * the same module the registration form, hub and Member Manager import.
+ * The counter can already be negative (2026-09 oversell), so remaining
+ * capacity is always clamped to zero.
  */
 
-// Mirrors the frontend's ticketMatchesContext fallback: legacy Fall tickets
-// have no `context`, so match by containing these names or they get stored as
-// attendees.
-const CONTESTANT_NAME_FALLBACKS = ["Golfer", "Fisher", "Contestant"];
-const ticketNameRepresents = (ticketName: string, label: string): boolean => {
-  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pluralSuffix = label.toLowerCase() === "golfer" ? "s?" : "";
-  const token = new RegExp(`^\\s*${escaped}${pluralSuffix}([^a-z0-9]|$)`, "i");
-  const negated = new RegExp(`(^|[^a-z0-9])non[-\\s]+${escaped}${pluralSuffix}([^a-z0-9]|$)`, "i");
-  return token.test(ticketName) && !negated.test(ticketName);
-};
+export const isContestantTicket = (ticket: ITicketPayload): boolean =>
+  ticketIsContestant(ticket?.ticket_type);
 
-export const isContestantTicket = (ticket: ITicketPayload): boolean => {
-  if (ticket?.ticket_type?.context === "Contestant") return true;
-  if (ticket?.ticket_type?.context) return false;
-  const ticketName = ticket?.ticket_type?.name ?? "";
-  return CONTESTANT_NAME_FALLBACKS.some((name) =>
-    ticketNameRepresents(ticketName, name)
-  );
-};
-
-export const GOLF_CAPACITY_NAME_SUBSTRING = "golfer";
-
-/**
- * Does one cart line consume a golf slot? Same rule as the decrement:
- * a contestant-routed ticket name containing "Golfer" (case-insensitive).
- */
+/** Does one cart line consume a golf slot? Same rule as the decrement. */
 export const countsAgainstGolfCapacity = (ticket: ITicketPayload): boolean =>
-  isContestantTicket(ticket) &&
-  ticketNameRepresents(ticket?.ticket_type?.name ?? "", GOLF_CAPACITY_NAME_SUBSTRING);
+  ticketCountsAgainstGolfCapacity(ticket?.ticket_type);
 
 /** How many golf slots does this payload consume? */
 export const golferCount = (
