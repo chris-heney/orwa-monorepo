@@ -4,10 +4,16 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from "react";
 import { Loading, useGetList, useStore, useStoreContext } from "react-admin";
+import {
+  CONFERENCE_CAPABILITIES_STORE_KEY,
+  buildConferenceCapabilities,
+  type ConferenceCapabilities,
+} from "./helpers/conferenceCapabilities";
 import { IConferenceContextProvider } from "./types/IConferenceContextProvider";
 import { IConference } from "./types";
 import IConferenceTicket from "./types/IConferenceTicket";
@@ -147,6 +153,33 @@ const ConferenceContextProvider = ({ children }: PropsWithChildren) => {
       pagination: { page: 1, perPage: 1000 },
     });
 
+  // Registration add-ons (Water Taste Test) — tab visibility only.
+  const { data: registrationAddons, isLoading: addonsLoading } = useGetList(
+    "registration-addons",
+    {
+      meta: { populate: ["conferences"], raw: true },
+      pagination: { page: 1, perPage: 1000 },
+    }
+  );
+
+  // Which contest tabs each conference gets, from its data (not its id).
+  const capabilities = useMemo(
+    () =>
+      tickets && registrationAddons
+        ? buildConferenceCapabilities(tickets, registrationAddons)
+        : null,
+    [tickets, registrationAddons]
+  );
+  const [storedCapabilities, setStoredCapabilities] = useStore<
+    ConferenceCapabilities | null
+  >(CONFERENCE_CAPABILITIES_STORE_KEY, null);
+  const capabilitiesReady =
+    capabilities != null &&
+    JSON.stringify(storedCapabilities) === JSON.stringify(capabilities);
+  useEffect(() => {
+    if (capabilities && !capabilitiesReady) setStoredCapabilities(capabilities);
+  }, [capabilities, capabilitiesReady, setStoredCapabilities]);
+
   const value = useMemo<ConferenceBaseContext>(
     () => ({
       conferences: conferences ?? [],
@@ -157,7 +190,14 @@ const ConferenceContextProvider = ({ children }: PropsWithChildren) => {
     [conferences, tickets, creatingTab]
   );
 
-  return !tickets || !conferences || conferencesLoading || ticketsLoading ? (
+  // Hold the shell until capabilities are stored so a contest tab is never
+  // briefly hidden (which would bounce the operator off their tab).
+  return !tickets ||
+    !conferences ||
+    conferencesLoading ||
+    ticketsLoading ||
+    addonsLoading ||
+    !capabilitiesReady ? (
     <Loading />
   ) : (
     <ConferenceBaseContextValue.Provider value={value}>

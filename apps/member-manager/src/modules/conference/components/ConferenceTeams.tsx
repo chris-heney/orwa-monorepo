@@ -34,7 +34,10 @@ import { formResourceShellSx } from '../../../css/formLayout';
 import CustomPagination from '../../_components/CustomPagination';
 //TODO fix so tickets and extras work theyre turning the contact into a null object
 import { getPrimaryConferenceId } from '../helpers/mergeConferenceAcrossTabFilters';
-import { contestantChoicesFilter } from '../helpers/listQueryFilters';
+import {
+  contestantChoicesFilter,
+  selectionPickerScope,
+} from '../helpers/listQueryFilters';
 
 export const TeamFormFields = () => {
   const { filterValues } = useListFilterContext();
@@ -43,9 +46,11 @@ export const TeamFormFields = () => {
 
   // Cancelled contestants stay off the menu, except the ones this team already
   // has — those must keep rendering without becoming assignable elsewhere.
+  const scope = selectionPickerScope(filterValues, filterConferenceId);
   const contestantChoices = React.useMemo(
-    () => contestantChoicesFilter(record?.contestants),
-    [record?.contestants]
+    () => ({ ...contestantChoicesFilter(record?.contestants), ...scope }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [record?.contestants, JSON.stringify(scope)]
   );
 
   return (
@@ -79,6 +84,7 @@ export const TeamFormFields = () => {
           reference="conference-registrations"
           source="registration"
           label="Registration"
+          filter={scope}
           fullWidth
         >
           <AutocompleteInput

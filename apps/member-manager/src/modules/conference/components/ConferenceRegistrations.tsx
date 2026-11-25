@@ -45,7 +45,11 @@ import EditIcon from '@mui/icons-material/Edit';
 import { ISharedMeta } from '../types/IConference';
 import { useCan } from '../../rbac-manager/useCan';
 import { buildRegistrationReceiptShowQueryOptions } from '../helpers/registrationReceiptContestants';
-import { contestantChoicesFilter } from '../helpers/listQueryFilters';
+import {
+  contestantChoicesFilter,
+  selectionPickerScope,
+} from '../helpers/listQueryFilters';
+import { getPrimaryConferenceId } from '../helpers/mergeConferenceAcrossTabFilters';
 //TODO fix so tickets and extras work theyre turning the contact into a null object
 
 interface RegistrationProps {
@@ -60,9 +64,11 @@ export const RegistrationFormFields = ({ ticketType }: RegistrationProps) => {
   // Cancelled contestants stay off the menu, except the ones this registration
   // already has — those must keep rendering without becoming assignable
   // elsewhere.
+  const scope = selectionPickerScope(filterValues, getPrimaryConferenceId(filterValues));
   const contestantChoices = React.useMemo(
-    () => contestantChoicesFilter(record?.contestants),
-    [record?.contestants]
+    () => ({ ...contestantChoicesFilter(record?.contestants), ...scope }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [record?.contestants, JSON.stringify(scope)]
   );
 
   return (
@@ -87,7 +93,7 @@ export const RegistrationFormFields = ({ ticketType }: RegistrationProps) => {
         <NumberInput
           source="year"
           label="Year"
-          defaultValue={filterValues?.ear}
+          defaultValue={filterValues?.year}
           fullWidth
           helperText={false}
         />

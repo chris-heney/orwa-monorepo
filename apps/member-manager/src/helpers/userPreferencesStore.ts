@@ -36,12 +36,15 @@ type StoreWithList = Store & {
  * - `version`                — react-admin's own store schema marker
  * - `*.selectedIds`          — bulk-action row selection
  * - `*.datagrid.expanded`    — expanded datagrid rows (record ids)
+ * - `*.derived`              — values recomputed from server data on load
+ *                              (e.g. `conference.capabilities.derived`)
  */
 export const isEphemeralKey = (key: string): boolean =>
   key === "version" ||
   key.endsWith(".selectedIds") ||
   key.endsWith("selectedIds") ||
-  key.endsWith(".datagrid.expanded");
+  key.endsWith(".datagrid.expanded") ||
+  key.endsWith(".derived");
 
 const RA_STORE_PREFIX = "RaStore.";
 

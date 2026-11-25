@@ -43,17 +43,30 @@ import {
   readConferenceSelection,
 } from "./helpers/conferenceSelection";
 import { CONTESTANT_STATUS_VIEW_STORE_KEY } from "./helpers/listQueryFilters";
+import {
+  CONFERENCE_CAPABILITIES_STORE_KEY,
+  conferenceHasCapability,
+  type ConferenceCapabilities,
+  type ConferenceCapability,
+} from "./helpers/conferenceCapabilities";
 
 /* ---------- selection-driven visibility (legacy ConferenceTabList rules) ---------- */
 
 const selectedConference = (ctx: PageCtx) =>
   readConferenceSelection(ctx.store).conference;
 
-/** Hide the tab while one of these conferences (numeric PK) is selected. */
-const hiddenFor =
-  (...conferenceIds: number[]) =>
-  (ctx: PageCtx) =>
-    !conferenceIds.includes(selectedConference(ctx));
+/**
+ * Show a contest tab only when the selected conference runs that feature —
+ * decided from its data (golf/fishing tickets, taste-test add-ons), never its
+ * id. ConferenceContextProvider stores the capabilities before tabs render.
+ */
+const whenConferenceHas =
+  (capability: ConferenceCapability) => (ctx: PageCtx) =>
+    conferenceHasCapability(
+      ctx.store<ConferenceCapabilities | null>(CONFERENCE_CAPABILITIES_STORE_KEY, null),
+      selectedConference(ctx),
+      capability
+    );
 
 /* ---------- list presets ---------- */
 
@@ -151,7 +164,7 @@ const tabs: TabManifest[] = [
     key: "contestants",
     label: "Contestants",
     icon: PersonPinIcon,
-    visible: hiddenFor(1, 2),
+    visible: whenConferenceHas("tournament"),
     list: list("contestants", "conference-contestants"),
     actions: gridActions("conference-contestants", "Add Contestant"),
     panel: conferencePanel(() => import("./components/ConferenceContestants")),
@@ -160,7 +173,7 @@ const tabs: TabManifest[] = [
     key: "teams",
     label: "Teams",
     icon: Diversity3Icon,
-    visible: hiddenFor(1, 2),
+    visible: whenConferenceHas("tournament"),
     list: list("teams", "conference-teams"),
     actions: gridActions("conference-teams", "Add Team"),
     panel: conferencePanel(() => import("./components/ConferenceTeams")),
@@ -169,7 +182,7 @@ const tabs: TabManifest[] = [
     key: "taste test",
     label: "Taste Test",
     icon: WaterDropIcon,
-    visible: hiddenFor(2, 3),
+    visible: whenConferenceHas("tasteTest"),
     list: list("taste test", "taste-test-contestants"),
     actions: gridActions("taste-test-contestants", "Add Taste Test"),
     panel: conferencePanel(() => import("./components/TasteTestContestants")),
@@ -308,6 +321,7 @@ export const conferenceModule: ModuleManifest = {
       // the selected conference; the contestant view feeds that filter too.
       watchStoreKeys: [
         CONFERENCE_SELECTION_STORE_KEY,
+        CONFERENCE_CAPABILITIES_STORE_KEY,
         CONTESTANT_STATUS_VIEW_STORE_KEY,
       ],
       titleBar: {

@@ -18,6 +18,7 @@ import {
   DEFAULT_CONTESTANT_STATUS_FILTER,
 } from "../helpers/listQueryFilters";
 import type { ContestantStatusFilter } from "../helpers/listQueryFilters";
+import { isContestantTicket } from "@orwa/conference-contest";
 
 const CONTESTANT_STATUS_CHOICES: {
   value: ContestantStatusFilter;
@@ -64,11 +65,6 @@ const ContestantsFilter: React.FC<ContestantsFilterProps> = ({
     setStoredStatus(next);
     return applyContestantStatusFilter(filters, next);
   };
-
-  const isContestantTicket = (ticket: IConferenceTicket) =>
-    ticket.context === "Contestant" ||
-    (!ticket.context &&
-      ["Golfer", "Fisher", "Contestant"].includes(ticket.name));
 
   const contestantTickets = (tickets ?? []).filter(
     (ticket) =>

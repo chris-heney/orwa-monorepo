@@ -58,6 +58,7 @@ import {
   isCancelledContestant,
 } from '../helpers/contestantStatus';
 import { useCan } from '../../rbac-manager/useCan';
+import { selectionPickerScope } from '../helpers/listQueryFilters';
 
 const ContestantFormFields = ({ isEditing = false }: { isEditing?: boolean }) => {
   const { filterValues } = useListContext();
@@ -127,6 +128,7 @@ const ContestantFormFields = ({ isEditing = false }: { isEditing?: boolean }) =>
             source="team"
             reference="conference-teams"
             label="Team"
+            filter={selectionPickerScope(filterValues, filterConferenceId)}
             fullWidth
           >
             <AutocompleteInput optionText="name" />

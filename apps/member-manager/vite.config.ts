@@ -75,6 +75,11 @@ export default defineConfig(async ({ command, mode }) => {
         __dirname,
         '../strapi/src/shared/membership-status/index.ts'
       ),
+      // The one golf / fishing / contestant ticket rule set (shared with Strapi).
+      '@orwa/conference-contest': path.resolve(
+        __dirname,
+        '../strapi/src/shared/conference-contest/index.ts'
+      ),
     },
   },
   define: {

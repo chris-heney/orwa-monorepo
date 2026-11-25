@@ -279,3 +279,19 @@ export function normalizeFiltersForListQuery(
 
   return normalized;
 }
+
+/**
+ * Scope a relation picker (teams, contestants, registrations) to the
+ * conference + year the operator is working in, so a second conference with a
+ * tournament never offers another event's teams or golfers.
+ */
+export function selectionPickerScope(
+  filterValues: Record<string, any> | null | undefined,
+  conferenceId?: number | null
+): Record<string, unknown> {
+  const scope: Record<string, unknown> = {};
+  if (conferenceId != null) scope.conference = conferenceId;
+  const year = Number(filterValues?.year);
+  if (Number.isInteger(year) && year > 0) scope.year = year;
+  return scope;
+}

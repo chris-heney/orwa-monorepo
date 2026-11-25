@@ -149,8 +149,9 @@ describe("contestant relation pickers", () => {
   });
 
   // Cancellation is a contestant concept; the other pickers on these forms must
-  // not have picked up a status constraint.
-  it("leaves the other relation pickers unconstrained", async () => {
+  // not have picked up a status constraint. (Team / registration pickers are
+  // scoped to the selected conference + year — empty here, no selection.)
+  it("leaves the other relation pickers without a status constraint", async () => {
     record = { id: "reg-1", contestants: [] };
 
     const others = [
@@ -164,7 +165,7 @@ describe("contestant relation pickers", () => {
 
     expect(others.length).toBeGreaterThan(0);
     for (const input of others) {
-      expect(input.props.filter, input.props.reference).toBeUndefined();
+      expect(JSON.stringify(input.props.filter ?? {}), input.props.reference).not.toMatch(/status/);
     }
   });
 });

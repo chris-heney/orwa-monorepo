@@ -13,6 +13,7 @@ import {
   buildContestantMetricsFilter,
   deriveConferenceRevenueBreakdown,
 } from "../../helpers/conferenceMetricContestants";
+import { contestSportOf } from "@orwa/conference-contest";
 
 /** Coerce Strapi decimals / bigintegers (often strings) into numbers. */
 export const num = (v: unknown): number => {
@@ -199,7 +200,8 @@ export const useConferenceMetrics = (
     pagination: PER_PAGE,
   });
   const { data: contestants } = useGetList("conference-contestants", {
-    ...RAW,
+    // The ticket carries the sport (Golfer / Fishing); `type` is dead data.
+    meta: { raw: true, populate: ["conference_ticket"] },
     filter: buildContestantMetricsFilter(scope),
     pagination: PER_PAGE,
   });
@@ -382,7 +384,19 @@ export const useConferenceMetrics = (
       .sort((a, b) => b.amount - a.amount);
 
     // --- Contest ---------------------------------------------------------
-    const contestantsByType = topCounts(con.map((c) => c.type as string));
+    // By sport from the ticket (`contest.type` is dead data — "Contestant").
+    const contestantsByType = topCounts(
+      con.map((c) => {
+        const ticket = c.conference_ticket as
+          | { name?: string | null; context?: string | null }
+          | null
+          | undefined;
+        const sport = ticket && typeof ticket === "object" ? contestSportOf(ticket) : null;
+        if (sport === "golf") return "Golfer";
+        if (sport === "fish") return "Fisher";
+        return (ticket && typeof ticket === "object" && ticket.name) || (c.type as string);
+      })
+    );
 
     return {
       isLoading: l1 || l2 || l3 || l4,

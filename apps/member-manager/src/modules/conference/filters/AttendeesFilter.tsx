@@ -11,6 +11,7 @@ import {
   getPrimaryConferenceId,
 } from "../helpers/mergeConferenceAcrossTabFilters";
 import { getFilterRelationValue } from "../../../helpers/strapiIds";
+import { isContestantTicket } from "@orwa/conference-contest";
 
 interface AttendeesFilterProps {
   filterValues: any;
@@ -55,8 +56,8 @@ const AttendeesFilter: React.FC<AttendeesFilterProps> = ({
               ? (ticket.conferences as IConference[]).some(
                   (c) => getConferenceFilterId(c) === filterConferenceId
                 ) &&
-                ticket.name !== "Golfer" &&
-                ticket.name !== "Fisher"
+                // Contestant tickets (golf / fishing) belong to the Contestants tab.
+                !isContestantTicket(ticket)
               : true
           )
           .map((ticket) => {
