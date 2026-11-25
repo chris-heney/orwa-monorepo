@@ -4,6 +4,7 @@ import Grid from "@mui/material/GridLegacy";
 import { TextInput } from "../_components/TextInput";
 import { SelectInput } from "../_components/SelectInput";
 import MaskedPhoneInput from "../_components/MaskedPhoneInput";
+import ThisIsYouHelper from "../_components/ThisIsYouHelper";
 import { countryOptions } from "../../data/countryOptions";
 
 const NominatorDataStep: React.FC = () => {
@@ -19,10 +20,11 @@ const NominatorDataStep: React.FC = () => {
 
         <Grid container spacing={3}>
           <Grid item xs={12}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
               Nominator&apos;s Name{" "}
               <span className="text-red-500">*</span>
             </Typography>
+            <ThisIsYouHelper />
           </Grid>
           <Grid item xs={12} md={6}>
             <TextInput

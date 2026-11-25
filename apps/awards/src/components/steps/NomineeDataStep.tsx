@@ -63,6 +63,11 @@ const NomineeDataStep: React.FC = () => {
               name="nominee_name"
               required
               placeholder="Enter nominee's full name"
+              helperText={
+                isSystemOfTheYearAward(awardType)
+                  ? "The nominee name is the water system you are submitting to receive the award."
+                  : "The nominee name is the person you are submitting to receive the award."
+              }
             />
             <AwardNamePrintedField visible={showPrintedNomineeName} />
             <Box
