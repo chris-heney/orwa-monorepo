@@ -1,100 +1,44 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   activeMembershipWhere,
   findActiveMembershipWatersystem,
-  isActiveMembershipPaymentDate,
-  rollingOneYearAgo,
 } from "./active-membership";
 
-const NOW = new Date(2026, 9, 15, 12, 0, 0); // 2026-10-15 local
+// 2026-11-24 18:00 UTC = noon in Oklahoma.
+const NOW = new Date("2026-11-24T18:00:00Z");
 
-describe("rollingOneYearAgo", () => {
-  it("returns YYYY-MM-DD exactly one year before now", () => {
-    expect(rollingOneYearAgo(NOW)).toBe("2025-10-15");
-  });
-
-  it("zero-pads month and day", () => {
-    expect(rollingOneYearAgo(new Date(2026, 0, 5))).toBe("2025-01-05");
-  });
-});
-
-describe("isActiveMembershipPaymentDate (boundary)", () => {
-  it("rejects null / undefined / empty", () => {
-    expect(isActiveMembershipPaymentDate(null, NOW)).toBe(false);
-    expect(isActiveMembershipPaymentDate(undefined, NOW)).toBe(false);
-    expect(isActiveMembershipPaymentDate("", NOW)).toBe(false);
-  });
-
-  it("cutoff - 1 day is inactive", () => {
-    expect(isActiveMembershipPaymentDate("2025-10-14", NOW)).toBe(false);
-  });
-
-  it("cutoff day itself is active ($gte)", () => {
-    expect(isActiveMembershipPaymentDate("2025-10-15", NOW)).toBe(true);
-  });
-
-  it("cutoff + 1 day is active", () => {
-    expect(isActiveMembershipPaymentDate("2025-10-16", NOW)).toBe(true);
-  });
-
-  it("accepts Date instances and ISO datetime strings", () => {
-    expect(isActiveMembershipPaymentDate(new Date(2026, 2, 1), NOW)).toBe(true);
-    expect(isActiveMembershipPaymentDate("2025-10-15T00:00:00.000Z", NOW)).toBe(
-      true
-    );
-    expect(isActiveMembershipPaymentDate("2024-12-31T00:00:00.000Z", NOW)).toBe(
-      false
-    );
-  });
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("activeMembershipWhere", () => {
-  it("mirrors the public forms' REST filter", () => {
+  it("compares the stored expiration with today's Oklahoma date", () => {
     expect(activeMembershipWhere(NOW)).toEqual({
-      payment_last_date: { $notNull: true, $gte: "2025-10-15" },
+      membership_expiration_date: { $gt: "2026-11-24" },
+    });
+  });
+
+  it("uses the Oklahoma day, not UTC, late in the evening", () => {
+    // 03:00 UTC on Nov 25 is 21:00 Nov 24 in Oklahoma.
+    expect(activeMembershipWhere(new Date("2026-11-25T03:00:00Z"))).toEqual({
+      membership_expiration_date: { $gt: "2026-11-24" },
     });
   });
 });
 
 describe("findActiveMembershipWatersystem", () => {
-  const findOne = vi.fn();
-
-  beforeEach(() => {
-    findOne.mockReset();
-    (globalThis as any).strapi = {
-      db: { query: () => ({ findOne }) },
-    };
-  });
-
-  it("queries by documentId with the active-membership where clause", async () => {
-    findOne.mockResolvedValue({
-      id: 7,
-      documentId: "abcdefghijklmnop",
-      name: "Test RWD",
-      payment_last_date: "2026-01-01",
-    });
-
-    const row = await findActiveMembershipWatersystem("abcdefghijklmnop", NOW);
-
-    expect(row?.name).toBe("Test RWD");
+  it("queries by documentId plus the active filter", async () => {
+    const findOne = vi.fn().mockResolvedValue({ id: 1196, documentId: "abc", name: "LeFlore Co RWD #3" });
+    vi.stubGlobal("strapi", { db: { query: () => ({ findOne }) } });
+    const row = await findActiveMembershipWatersystem("abc", NOW);
+    expect(row?.id).toBe(1196);
     expect(findOne).toHaveBeenCalledWith({
-      where: {
-        documentId: "abcdefghijklmnop",
-        payment_last_date: { $notNull: true, $gte: "2025-10-15" },
-      },
-      select: ["id", "documentId", "name", "county", "payment_last_date"],
+      where: { documentId: "abc", membership_expiration_date: { $gt: "2026-11-24" } },
+      select: ["id", "documentId", "name", "county", "membership_expiration_date"],
     });
   });
 
-  it("returns null when the query matches nothing", async () => {
-    findOne.mockResolvedValue(null);
-    expect(await findActiveMembershipWatersystem("abcdefghijklmnop", NOW)).toBe(
-      null
-    );
-  });
-
-  it("short-circuits on an empty documentId without querying", async () => {
-    expect(await findActiveMembershipWatersystem("", NOW)).toBe(null);
-    expect(findOne).not.toHaveBeenCalled();
+  it("returns null without a documentId", async () => {
+    expect(await findActiveMembershipWatersystem("", NOW)).toBeNull();
   });
 });

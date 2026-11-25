@@ -6,29 +6,16 @@ import dayjs from 'dayjs'
 
 import { updateById } from '../../../utils/document-compat'
 import { coerceToSchema } from '../../../utils/coerce-to-schema'
+import { membershipExpirationDate } from '../../../shared/membership-status'
 
 export default ({ strapi }) => ({
 
-    getExpirationDate: (previousPayment: string, lastPayment: string) => {
-
-        //previous = last payment
-        //last = current payment
-        const paymentLastDate = dayjs(lastPayment)
-        const paymentPreviousDate = previousPayment ? dayjs(previousPayment) : null
-
-        const daysToAdd = (
-            paymentPreviousDate !== null
-            && paymentPreviousDate !== undefined && paymentPreviousDate.add(1, 'year').isAfter(lastPayment)
-            && !paymentPreviousDate.isSame(lastPayment)
-            && dayjs(paymentPreviousDate).diff(dayjs(paymentLastDate).subtract(1, 'year'), 'day') < 31
-        )
-            ? dayjs(paymentPreviousDate).diff(dayjs(paymentLastDate).subtract(1, 'year'), 'day')
-            : 0
-
-        return daysToAdd > 0
-            ? paymentLastDate.add(1, 'year').add(daysToAdd, 'day')
-            : paymentLastDate.add(1, 'year')
-    },
+    /**
+     * Expiration per the one membership definition (`shared/membership-status`).
+     * Returned as dayjs for the controller; invalid when no payment is known.
+     */
+    getExpirationDate: (previousPayment: string, lastPayment: string) =>
+        dayjs(membershipExpirationDate(previousPayment, lastPayment) ?? ''),
 
     batchUpdateWaterSystems: async (watersystems, status) => {
 

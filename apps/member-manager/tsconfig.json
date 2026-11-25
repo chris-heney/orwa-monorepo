@@ -24,8 +24,14 @@
     "paths": {
       "@orwa/terms-gate": ["../../libs/terms-gate/src/index.ts"],
       "@orwa/print-fonts": ["../../libs/print-fonts/src/index.ts"],
-      "@orwa/entity-id": ["src/fields/index.ts"]
+      "@orwa/entity-id": ["src/fields/index.ts"],
+      "@orwa/membership-status": ["../strapi/src/shared/membership-status/index.ts"]
     }
   },
-  "include": ["src", "../../libs/terms-gate/src", "../../libs/print-fonts/src"]
+  "include": [
+    "src",
+    "../../libs/terms-gate/src",
+    "../../libs/print-fonts/src",
+    "../strapi/src/shared/membership-status"
+  ]
 }

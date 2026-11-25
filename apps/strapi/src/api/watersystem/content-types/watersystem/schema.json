@@ -377,6 +377,9 @@
     "payment_last_date": {
       "type": "date"
     },
+    "membership_expiration_date": {
+      "type": "date"
+    },
     "payment_method": {
       "type": "enumeration",
       "enum": [

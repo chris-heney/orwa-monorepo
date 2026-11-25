@@ -856,6 +856,7 @@ export interface ApiAssociateAssociate extends Struct.CollectionTypeSchema {
     membership_directory_type: Schema.Attribute.Enumeration<
       ['Digital', 'Mail', 'Both', 'None']
     >;
+    membership_expiration_date: Schema.Attribute.Date;
     name: Schema.Attribute.String & Schema.Attribute.Required;
     payment_amount: Schema.Attribute.Decimal;
     payment_details: Schema.Attribute.Text;
@@ -4927,6 +4928,7 @@ export interface ApiWatersystemWatersystem extends Struct.CollectionTypeSchema {
     membership_directory_type: Schema.Attribute.Enumeration<
       ['Digital', 'Mail', 'Both', 'None']
     >;
+    membership_expiration_date: Schema.Attribute.Date;
     meters: Schema.Attribute.Integer &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<0>;

@@ -14,6 +14,12 @@
  * queries and hands the rows in.
  */
 import dayjs, { Dayjs } from 'dayjs';
+import {
+  isMembershipActiveFromPayments,
+  membershipExpirationDate,
+  membershipToday,
+  type DateInput,
+} from '../../../shared/membership-status';
 
 /**
  * MINIMUM directory contact slots printed per system. Every contact a system
@@ -63,19 +69,10 @@ export const NAYLOR_CONTACT_FIELDS: Array<{
 // Membership: a leading `*` marks a current member in the printed directory.
 // ---------------------------------------------------------------------------
 
-const parsePaymentDate = (value: unknown): Dayjs | null => {
-  if (value == null || value === '') return null;
-  const parsed = dayjs(value as string);
-  return parsed.isValid() ? parsed : null;
-};
-
 /**
- * Expiration = last payment + 1 year, plus the overlap days when they renewed
- * before the previous period ended (paid 02/10 against a 04/08 expiry → the new
- * period still ends 04/08 next year). Mirrors member-manager's
- * `getExpirationDate`, which is what the grid's Active / Inactive badge shows —
- * NOT the older rule in `update-membership-status`, and not the
- * `get-active-systems` middleware's flat "paid within a year".
+ * Expiration / active per the one membership definition
+ * (`shared/membership-status`), the same rule as Member Manager's badge and
+ * every other app. Kept as wrappers for the existing call sites.
  *
  * @returns null when there is no payment to derive an end from.
  */
@@ -83,28 +80,23 @@ export const membershipExpiration = (
   previousPayment: unknown,
   lastPayment: unknown
 ): Dayjs | null => {
-  const current = parsePaymentDate(lastPayment);
-  const previous = parsePaymentDate(previousPayment);
-
-  if (!current) return previous ? previous.add(1, 'year') : null;
-  if (!previous) return current.add(1, 'year');
-
-  const newPeriodEnd = current.add(1, 'year');
-  const previousPeriodEnd = previous.add(1, 'year');
-  if (current.isBefore(previousPeriodEnd)) {
-    return newPeriodEnd.add(previousPeriodEnd.diff(current, 'day'), 'day');
-  }
-  return newPeriodEnd;
+  const expiration = membershipExpirationDate(
+    previousPayment as DateInput,
+    lastPayment as DateInput
+  );
+  return expiration ? dayjs(expiration) : null;
 };
 
 export const isMembershipActive = (
   previousPayment: unknown,
   lastPayment: unknown,
   now: Date = new Date()
-): boolean => {
-  const expiration = membershipExpiration(previousPayment, lastPayment);
-  return expiration !== null && expiration.isAfter(now);
-};
+): boolean =>
+  isMembershipActiveFromPayments(
+    previousPayment as DateInput,
+    lastPayment as DateInput,
+    membershipToday(now)
+  );
 
 // ---------------------------------------------------------------------------
 // Columns

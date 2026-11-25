@@ -19,6 +19,9 @@
       "@orwa/grant-application-pdf": [
         "apps/strapi/src/shared/grant-application-pdf/index.ts"
       ],
+      "@orwa/membership-status": [
+        "apps/strapi/src/shared/membership-status/index.ts"
+      ],
       "@orwa/public-form": ["libs/public-form/src/index.ts"],
       "@orwa/print-fonts": ["libs/print-fonts/src/index.ts"]
     }

@@ -544,5 +544,15 @@ export default {
     await seedAwardTypeCatalog(strapi);
     await seedOrwefFormEmails(strapi);
     await seedDefaultRoleModules(strapi);
+    // Backfill / repair the stored membership expiration (the one "active"
+    // definition) for rows written before the field existed or by any path
+    // that skipped the lifecycles. Idempotent; only differing rows are written.
+    try {
+      const { syncMembershipExpirations } = require('./utils/membership-expiration');
+      const fixed = await syncMembershipExpirations(strapi);
+      strapi.log.info(`[membership] expiration sync: ${JSON.stringify(fixed)}`);
+    } catch (error) {
+      strapi.log.error(`[membership] expiration sync failed: ${error}`);
+    }
   },
 };

@@ -70,6 +70,11 @@ export default defineConfig(async ({ command, mode }) => {
       '@orwa/terms-gate': path.resolve(__dirname, '../../libs/terms-gate/src/index.ts'),
       '@orwa/print-fonts': path.resolve(__dirname, '../../libs/print-fonts/src/index.ts'),
       '@orwa/entity-id': path.resolve(__dirname, 'src/fields/index.ts'),
+      // The one membership expiration / active definition (shared with Strapi).
+      '@orwa/membership-status': path.resolve(
+        __dirname,
+        '../strapi/src/shared/membership-status/index.ts'
+      ),
     },
   },
   define: {

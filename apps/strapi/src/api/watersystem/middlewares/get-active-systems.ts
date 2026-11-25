@@ -1,41 +1,21 @@
 /**
- * `get-active-systems` middleware
+ * `get-active-systems` middleware: `?active=1` lists only current members.
+ *
+ * "Active" is the one membership definition (`shared/membership-status`):
+ * the stored `membership_expiration_date` is after today. "Today" is
+ * computed per request (it used to be frozen at server start).
  */
 
-
-const oneYearAgo = new Date();
-oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-
-const formatDate = (date: Date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
-
 import type { Core } from '@strapi/strapi';
+import { activeMembershipFilter } from '../../../shared/membership-status';
 
 export default (config, { strapi }: { strapi: Core.Strapi }) => {
-
-  // Add your own logic here.
   return async (ctx, next) => {
-
     if (ctx.query.active === '1') {
-      // Delete the "active" parameter
       delete ctx.query.active;
-
-      // Set the "payment_last_date[gt]" parameter with the current date in ISO format
-      ctx.query = {
-        filters : {
-          payment_last_date: {
-            '$gt': formatDate(oneYearAgo)
-          },
-        }
-      }
+      // Same replacement semantics as before: the query becomes the filter.
+      ctx.query = { filters: activeMembershipFilter() };
     }
-
-    // Proceed to the next middleware/controller
     await next();
-  };  
+  };
 };
