@@ -28,7 +28,6 @@ const COVER_BAND_PAD = 20;
 const COVER_KICKER_SIZE = 9;
 const COVER_TITLE_SIZE = 16;
 const COVER_ROW_GAP = 18;
-const HEADER_RIGHT_INSET = 16;
 const SECTION_BAR_H = 24;
 const ACCENT_W = 3;
 const MIN_ROW_H = 20;
@@ -46,9 +45,6 @@ const toWinAnsi = (value: string): string =>
 
 const fontAscent = (font: PDFFont, size: number) =>
   font.heightAtSize(size, { descender: false });
-
-const fontDescent = (font: PDFFont, size: number) =>
-  Math.max(0, font.heightAtSize(size, { descender: true }) - fontAscent(font, size));
 
 const baselineCentered = (
   bandBottom: number,
@@ -116,6 +112,29 @@ const ensureSpace = (layout: Layout, needed: number) => {
   newPage(layout);
 };
 
+const drawCentered = (
+  layout: Layout,
+  text: string,
+  font: PDFFont,
+  size: number,
+  baseline: number,
+  color: ReturnType<typeof rgb>
+) => {
+  const line = fitText(text, font, size, layout.contentWidth);
+  layout.page.drawText(line, {
+    x: (layout.width - font.widthOfTextAtSize(line, size)) / 2,
+    y: baseline,
+    size,
+    font,
+    color,
+  });
+};
+
+/**
+ * Same header as Member Manager's nomination print: centred kicker + title in
+ * the navy band, then centred who-it-is-for (the system for System of the
+ * Year, else the person), the award name and "Year: 2027" below it.
+ */
 const drawCover = (layout: Layout, payload: IAwardNominationPayload) => {
   const { page, fonts, width, height } = layout;
   const bandBottom = height - COVER_BAND_H;
@@ -129,84 +148,40 @@ const drawCover = (layout: Layout, payload: IAwardNominationPayload) => {
   });
   const kickerAscent = fontAscent(fonts.bold, COVER_KICKER_SIZE);
   const titleAscent = fontAscent(fonts.bold, COVER_TITLE_SIZE);
-  const kickerDescent = fontDescent(fonts.bold, COVER_KICKER_SIZE);
   const stackH = kickerAscent + COVER_ROW_GAP + titleAscent;
   const topPad = Math.max(COVER_BAND_PAD, (COVER_BAND_H - stackH) / 2);
   const kickerBaseline = height - topPad - kickerAscent;
   const titleBaseline = kickerBaseline - COVER_ROW_GAP - titleAscent;
-  const rightMax = Math.min(220, layout.contentWidth * 0.38);
-  const rightEdge = width - MARGIN_RIGHT - HEADER_RIGHT_INSET;
-  const leftMax = Math.max(120, rightEdge - rightMax - MARGIN_LEFT - 16);
-
-  const kicker = fitText(
-    "OKLAHOMA RURAL WATER ASSOCIATION",
-    fonts.bold,
-    COVER_KICKER_SIZE,
-    leftMax
-  );
-  const title = fitText(
-    "Award Nomination Application",
-    fonts.bold,
-    COVER_TITLE_SIZE,
-    leftMax
-  );
-  page.drawText(kicker, {
-    x: MARGIN_LEFT,
-    y: kickerBaseline,
-    size: COVER_KICKER_SIZE,
-    font: fonts.bold,
-    color: GOLD,
-  });
-  page.drawText(title, {
-    x: MARGIN_LEFT,
-    y: titleBaseline,
-    size: COVER_TITLE_SIZE,
-    font: fonts.bold,
-    color: WHITE,
-  });
-  // Cover label wording is a user requirement ("Year: 2027", never "Cycle").
-  const cycle = fitText(
-    `${COVER_YEAR_LABEL} ${payload.award_year ?? nextConferenceYear()}`,
-    fonts.bold,
-    COVER_TITLE_SIZE,
-    rightMax
-  );
-  page.drawText(cycle, {
-    x: rightEdge - fonts.bold.widthOfTextAtSize(cycle, COVER_TITLE_SIZE),
-    y: titleBaseline,
-    size: COVER_TITLE_SIZE,
-    font: fonts.bold,
-    color: WHITE,
-  });
-  const awardType = fitText(
-    String(payload.award_type || ""),
-    fonts.bold,
-    COVER_KICKER_SIZE,
-    rightMax
-  );
-  if (awardType) {
-    page.drawText(awardType, {
-      x: rightEdge - fonts.bold.widthOfTextAtSize(awardType, COVER_KICKER_SIZE),
-      y: kickerBaseline,
-      size: COVER_KICKER_SIZE,
-      font: fonts.bold,
-      color: GOLD,
-    });
-  }
-  const belowKicker = kickerBaseline - kickerDescent;
-  const aboveTitle = titleBaseline + titleAscent;
-  const ruleY = (belowKicker + aboveTitle) / 2;
-  const kickerWidth = fonts.bold.widthOfTextAtSize(kicker, COVER_KICKER_SIZE);
-  const ruleEnd = Math.min(MARGIN_LEFT + kickerWidth, rightEdge - rightMax - 12);
-  if (ruleEnd > MARGIN_LEFT + 12) {
-    page.drawLine({
-      start: { x: MARGIN_LEFT, y: ruleY },
-      end: { x: ruleEnd, y: ruleY },
-      thickness: 0.7,
-      color: GOLD,
-    });
-  }
+  drawCentered(layout, "OKLAHOMA RURAL WATER ASSOCIATION", fonts.bold, COVER_KICKER_SIZE, kickerBaseline, GOLD);
+  drawCentered(layout, "Award Nomination Application", fonts.bold, COVER_TITLE_SIZE, titleBaseline, WHITE);
   layout.y = bandBottom - COVER_GOLD_EDGE_H - 18;
+
+  const isSystemAward = isSystemOfTheYearAward(payload.award_type);
+  const printed = String(payload.award_name_printed || "").trim();
+  const headline =
+    (isSystemAward
+      ? printed || String(payload.system_name || "").trim() || String(payload.nominee_name || "").trim()
+      : printed || String(payload.nominee_name || "").trim() || String(payload.system_name || "").trim()) ||
+    "—";
+  const rows: Array<{ text: string; size: number; color: ReturnType<typeof rgb>; gap: number }> = [];
+  for (const line of wrapLines(headline, fonts.bold, 20, layout.contentWidth).slice(0, 3)) {
+    rows.push({ text: line, size: 20, color: GOLD, gap: 6 });
+  }
+  const awardType = String(payload.award_type || "").trim();
+  if (awardType) rows.push({ text: awardType, size: 13, color: NAVY, gap: 4 });
+  // Cover label wording is a user requirement ("Year: 2027", never "Cycle").
+  rows.push({
+    text: `${COVER_YEAR_LABEL} ${payload.award_year ?? nextConferenceYear()}`,
+    size: 11,
+    color: MUTED,
+    gap: 4,
+  });
+  for (const row of rows) {
+    layout.y -= fontAscent(fonts.bold, row.size);
+    drawCentered(layout, row.text, fonts.bold, row.size, layout.y, row.color);
+    layout.y -= row.gap;
+  }
+  layout.y -= 10;
 };
 
 const sectionBar = (layout: Layout, title: string) => {
