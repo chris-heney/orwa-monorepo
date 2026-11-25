@@ -5,7 +5,14 @@ import { fileURLToPath } from "node:url";
 import { PDFDocument } from "pdf-lib";
 import { embedPrintFonts, setPrintFontLoader } from "../../../helpers/printBrandFonts";
 import { extractPdfPlainText } from "../../award-nominations/helpers/documentText";
-import { encryptedVariantOf, loadVoucherDoc, makeDocx, makeWorkbook } from "./__fixtures__/legacyOfficeFixtures";
+import {
+  encryptedVariantOf,
+  loadVoucherDoc,
+  makeDocx,
+  makeDocxWithParts,
+  makePng,
+  makeWorkbook,
+} from "./__fixtures__/legacyOfficeFixtures";
 import { appendPacketAttachments } from "./packetAppendix";
 import { orderPacketAttachments, type AttachmentSlot } from "./packetAttachments";
 
@@ -185,6 +192,55 @@ describe("appendPacketAttachments", () => {
     expect(text).toMatch(/locked\.doc \(Word 97-2003 document \(DOC\)\) could not be embedded/);
     expect(text).toContain("password-protected");
     expect(text).toContain("Just a text file");
+  });
+
+  it("prints pictures pasted inside Word documents, splitting tall scans across pages", async () => {
+    const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    const bytesByName: Record<string, Uint8Array> = {
+      // Phone screenshot of a transcript pasted into Word: one tall picture, no text.
+      "jack-transcript-2025.docx": await makeDocxWithParts([{ picture: await makePng(300, 1790) }]),
+      // Letter with a small signature picture between paragraphs.
+      "letter.docx": await makeDocxWithParts([
+        { text: "To whom it may concern," },
+        { picture: await makePng(120, 40) },
+        { text: "Registrar" },
+      ]),
+      // Only an EMF picture: the browser cannot decode it.
+      "chart.docx": await makeDocxWithParts([
+        { picture: new Uint8Array([1, 0, 0, 0, 0x20, 0x45, 0x4d, 0x46]), ext: ".emf" },
+      ]),
+    };
+    const record = {
+      supporting_documents: Object.keys(bytesByName).map((name) => ({
+        url: `/uploads/${name}`,
+        name,
+        mime: DOCX,
+        ext: ".docx",
+      })),
+    };
+    const attachments = orderPacketAttachments(record, slots);
+    const doc = await PDFDocument.create();
+    const fonts = await embedPrintFonts(doc);
+    doc.addPage([612, 792]);
+    const outcome = await appendPacketAttachments(doc, fonts, attachments, {
+      runningTitle: "Pictures",
+      fetchBytes: async (file) => bytesByName[String(file.name)] ?? null,
+    });
+    expect(outcome.files.map((item) => item.result)).toEqual(["embedded", "embedded", "unavailable"]);
+    expect(outcome.files[2].detail).toMatch(/only contains pictures in a format the browser cannot decode/);
+
+    // 300 x 1790 px prints 225 x 1342 pt: too tall for one page, so it is split (3 pages),
+    // then 1 page for the letter and 1 note page for the EMF-only document.
+    expect(doc.getPageCount()).toBe(1 + 3 + 1 + 1);
+    const text = await extractPdfPlainText(await doc.save());
+    expect(text).toContain("pictures from the uploaded document");
+    expect(text).toContain("continued (page 3)");
+    expect(text).toContain("To whom it may concern,");
+    expect(text).toContain("Registrar");
+    expect(text).not.toContain("contains no printable text");
+
+    await mkdir(tmpDir, { recursive: true });
+    await writeFile(resolve(tmpDir, "packet-appendix-pictures-spec.pdf"), Buffer.from(await doc.save()));
   });
 
   it("reports each attachment to onProgress before rendering it, in appendix order", async () => {

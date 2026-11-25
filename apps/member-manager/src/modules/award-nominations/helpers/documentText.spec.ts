@@ -8,6 +8,55 @@ import {
   parseMarkdownBlocks,
   toWinAnsi,
 } from "./documentText";
+import {
+  makeDocxWithParts,
+  makePng,
+} from "../../_components/review-packet/__fixtures__/legacyOfficeFixtures";
+
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+describe("extractAttachmentText (DOCX pictures and markup)", () => {
+  it("keeps pasted pictures as image blocks in reading order", async () => {
+    const picture = await makePng(40, 60);
+    const bytes = await makeDocxWithParts([
+      { text: "Official transcript follows." },
+      { picture },
+      { text: "Signed by the registrar." },
+    ]);
+    const extracted = await extractAttachmentText(bytes, DOCX_MIME, "transcript.docx");
+    expect(extracted.ok).toBe(true);
+    if (!extracted.ok) return;
+    expect(extracted.blocks.map((block) => block.kind)).toEqual(["paragraph", "image", "paragraph"]);
+    const image = extracted.blocks[1];
+    expect(image.kind === "image" && image.image.contentType).toBe("image/png");
+    expect(image.kind === "image" && image.image.bytes.byteLength).toBe(picture.byteLength);
+    expect(extracted.markdown).not.toMatch(/docx-image|!\[/);
+  });
+
+  it("accepts a document that is only a picture (no text)", async () => {
+    const bytes = await makeDocxWithParts([{ picture: await makePng(40, 60) }]);
+    const extracted = await extractAttachmentText(bytes, DOCX_MIME, "jack-transcript-2025.docx");
+    expect(extracted.ok).toBe(true);
+    if (extracted.ok) expect(extracted.blocks.map((block) => block.kind)).toEqual(["image"]);
+  });
+
+  it("drops Google Docs bookmark anchors and prints mail links as plain text", async () => {
+    const bytes = await makeDocxWithParts([
+      { bookmark: "_heading=h.gjdgxs", text: "Christian Service Goals and Plans" },
+      { mailto: "Chris.adair@oc.edu" },
+    ]);
+    const extracted = await extractAttachmentText(bytes, DOCX_MIME, "essay.docx");
+    expect(extracted.ok).toBe(true);
+    if (!extracted.ok) return;
+    const text = extracted.blocks
+      .flatMap((block) => (block.kind === "paragraph" || block.kind === "heading" ? block.runs : []))
+      .map((run) => run.text)
+      .join("\n");
+    expect(text).toContain("Christian Service Goals and Plans");
+    expect(text).toContain("Chris.adair@oc.edu");
+    expect(text).not.toMatch(/<a id|_heading=|mailto:|\]\(/);
+  });
+});
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tmpDir = resolve(here, "../../../../../../tmp");
@@ -55,7 +104,9 @@ describe("extractDocxMarkdown", () => {
         .flatMap((block) =>
           block.kind === "list"
             ? block.items.flat()
-            : block.runs
+            : block.kind === "image"
+              ? []
+              : block.runs
         )
         .map((run) => run.text)
         .join(" ");

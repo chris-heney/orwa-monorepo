@@ -6,8 +6,15 @@ import {
   decodePDFRawStream,
 } from "pdf-lib";
 
+/** A picture embedded in a Word document (pasted scan, signature, logo). */
+export type DocumentImage = {
+  bytes: Uint8Array;
+  contentType: string;
+};
+
 export type DocumentTextBlock =
   | { kind: "heading"; level: 1 | 2 | 3; runs: DocumentTextRun[] }
+  | { kind: "image"; image: DocumentImage }
   | { kind: "paragraph"; runs: DocumentTextRun[] }
   | { kind: "list"; ordered: boolean; items: DocumentTextRun[][] };
 
@@ -73,6 +80,32 @@ const stripImages = (markdown: string): string =>
 const unescapeMarkdown = (markdown: string): string =>
   markdown.replace(/\\([\\`*_{}[\]()#+\-.!])/g, "$1");
 
+/**
+ * mammoth emits Word bookmarks as `<a id="…"></a>` (Google Docs adds one per
+ * heading, e.g. `_heading=h.gjdgxs`) and hyperlinks as `[text](url)`; neither
+ * belongs on paper verbatim. Mail links print their text; web links print
+ * "text (url)" unless the text already is the url.
+ */
+const stripMarkup = (markdown: string): string =>
+  markdown
+    .replace(/<a\s+id="[^"]*"\s*>\s*<\/a>/gi, "")
+    .replace(/(^|[^!\\])\[([^\]]*)]\(([^)\s]+)\)/g, (_, lead: string, text: string, url: string) => {
+      const label = text.trim();
+      const href = url.replace(/^mailto:/i, "");
+      if (!label) return `${lead}${href}`;
+      if (/^mailto:/i.test(url) || label === href || label === url) return `${lead}${label}`;
+      return `${lead}${label} (${href})`;
+    });
+
+/** Placeholder `src` handed to mammoth for each picture; replaced by an image block. */
+const IMAGE_SRC_PREFIX = "docx-image-";
+const IMAGE_REF = /!\[[^\]]*]\(docx-image-(\d+)\)/g;
+const IMAGE_LINE = /^\[\[docx-image:(\d+)]]$/;
+
+/** Give every picture reference its own line so it becomes its own block, in document order. */
+const isolateImageRefs = (markdown: string): string =>
+  markdown.replace(IMAGE_REF, (_, index: string) => `\n\n[[docx-image:${index}]]\n\n`);
+
 const parseInlineRuns = (raw: string): DocumentTextRun[] => {
   const source = toWinAnsi(raw.replace(/\s+/g, " ").trim());
   if (!source) return [];
@@ -99,8 +132,11 @@ const parseInlineRuns = (raw: string): DocumentTextRun[] => {
   return runs.filter((run) => run.text);
 };
 
-export const parseMarkdownBlocks = (markdown: string): DocumentTextBlock[] => {
-  const lines = unescapeMarkdown(stripImages(markdown))
+export const parseMarkdownBlocks = (
+  markdown: string,
+  images: ReadonlyArray<DocumentImage> = []
+): DocumentTextBlock[] => {
+  const lines = stripMarkup(unescapeMarkdown(stripImages(isolateImageRefs(markdown))))
     .replace(/\r\n/g, "\n")
     .split("\n");
   const blocks: DocumentTextBlock[] = [];
@@ -137,6 +173,14 @@ export const parseMarkdownBlocks = (markdown: string): DocumentTextBlock[] => {
     if (!line.trim()) {
       flushParagraph();
       flushList();
+      continue;
+    }
+    const picture = IMAGE_LINE.exec(line.trim());
+    if (picture) {
+      flushParagraph();
+      flushList();
+      const image = images[Number(picture[1])];
+      if (image && image.bytes.byteLength) blocks.push({ kind: "image", image });
       continue;
     }
     if (heading) {
@@ -284,12 +328,16 @@ type MammothMarkdown = {
 
 const mammothMarkdown = mammoth as unknown as MammothMarkdown;
 
-export const extractDocxMarkdown = async (
-  bytes: Uint8Array
+type MammothImage = {
+  contentType?: string;
+  read: () => Promise<Uint8Array | ArrayBuffer>;
+};
+
+const convertDocx = async (
+  bytes: Uint8Array,
+  convertImage: unknown
 ): Promise<string> => {
-  const options = {
-    convertImage: mammoth.images.imgElement(async () => ({ src: "" })),
-  };
+  const options = { convertImage };
   let result: { value: string };
   try {
     result = await mammothMarkdown.convertToMarkdown(
@@ -304,14 +352,61 @@ export const extractDocxMarkdown = async (
       options
     );
   }
-  return unescapeMarkdown(stripImages(result.value || "")).trim();
+  return result.value || "";
 };
 
-const fromMarkdown = (markdown: string): DocumentTextResult => {
-  const cleaned = unescapeMarkdown(stripImages(markdown)).trim();
-  if (!cleaned) return { ok: false, reason: "empty" };
-  const blocks = parseMarkdownBlocks(cleaned);
+/** Text only (pictures dropped) — the readable body of a DOCX. */
+export const extractDocxMarkdown = async (
+  bytes: Uint8Array
+): Promise<string> => {
+  const markdown = await convertDocx(
+    bytes,
+    mammoth.images.imgElement(async () => ({ src: "" }))
+  );
+  return stripMarkup(unescapeMarkdown(stripImages(markdown))).trim();
+};
+
+/**
+ * Text plus the pictures in reading order. Applicants paste scans (a
+ * transcript screenshot) straight into Word, so a DOCX can be all picture
+ * and no text; the markdown carries `![](docx-image-N)` where each sat.
+ */
+export const extractDocxContent = async (
+  bytes: Uint8Array
+): Promise<{ markdown: string; images: DocumentImage[] }> => {
+  const images: DocumentImage[] = [];
+  const markdown = await convertDocx(
+    bytes,
+    mammoth.images.imgElement(async (element: unknown) => {
+      const picture = element as MammothImage;
+      const index = images.length;
+      const entry: DocumentImage = {
+        bytes: new Uint8Array(0),
+        contentType: String(picture.contentType || ""),
+      };
+      images.push(entry);
+      try {
+        const raw = await picture.read();
+        entry.bytes =
+          raw instanceof Uint8Array
+            ? new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength)
+            : new Uint8Array(raw);
+      } catch {
+        // Unreadable part: the empty entry is skipped when blocks are built.
+      }
+      return { src: `${IMAGE_SRC_PREFIX}${index}` };
+    })
+  );
+  return { markdown, images };
+};
+
+const fromMarkdown = (
+  markdown: string,
+  images: ReadonlyArray<DocumentImage> = []
+): DocumentTextResult => {
+  const blocks = parseMarkdownBlocks(markdown, images);
   if (blocks.length === 0) return { ok: false, reason: "empty" };
+  const cleaned = stripMarkup(unescapeMarkdown(stripImages(markdown))).trim();
   return { ok: true, markdown: cleaned, blocks };
 };
 
@@ -322,7 +417,8 @@ export const extractAttachmentText = async (
 ): Promise<DocumentTextResult> => {
   try {
     if (isDocxAttachment(mime, nameOrExt)) {
-      return fromMarkdown(await extractDocxMarkdown(bytes));
+      const { markdown, images } = await extractDocxContent(bytes);
+      return fromMarkdown(markdown, images);
     }
     if (isPlainTextAttachment(mime, nameOrExt)) {
       return fromMarkdown(new TextDecoder("utf-8").decode(bytes));

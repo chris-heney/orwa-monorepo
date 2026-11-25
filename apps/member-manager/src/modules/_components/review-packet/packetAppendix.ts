@@ -1,5 +1,10 @@
 import {
   PDFDocument,
+  clip,
+  endPath,
+  popGraphicsState,
+  pushGraphicsState,
+  rectangle,
   rgb,
   type PDFEmbeddedPage,
   type PDFFont,
@@ -72,6 +77,14 @@ const CAPTION_GAP = 6;
 const PRINT_MAX_EDGE = 1800;
 const BODY_SIZE = 10;
 const LINE_GAP = 4;
+/** Pictures inside documents print at their on-screen size (96 dpi). */
+const PX_TO_PT = 0.75;
+/** Bullets, spacers and tracking pixels are not content. */
+const MIN_PICTURE_PX = 16;
+/** A picture up to this much taller than a page is shrunk to fit; taller ones are split. */
+const SHRINK_TO_FIT_LIMIT = 1.25;
+/** Each split band repeats this much of the previous one so no line is lost at the cut. */
+const SLICE_OVERLAP = 14;
 
 const fontAscent = (font: PDFFont, size: number) =>
   font.heightAtSize(size, { descender: false });
@@ -531,16 +544,24 @@ type TextFlow = {
   layout: AppendixLayout;
   attachment: OrderedAttachment;
   pageNo: number;
+  /** Usable height of a fresh attachment page (below header + divider). */
+  capacity: number;
+  /** Pictures already embedded in the PDF, keyed by their block (null = could not decode). */
+  pictures: Map<DocumentTextBlock, PDFImage | null>;
 };
 
-const ensureTextSpace = (flow: TextFlow, needed: number) => {
-  if (remaining(flow.layout) >= needed) return;
+const continueOnNewPage = (flow: TextFlow) => {
   flow.pageNo += 1;
   startAttachmentPage(
     flow.layout,
     flow.attachment,
     fileCaption(flow.attachment, `continued (page ${flow.pageNo})`)
   );
+};
+
+const ensureTextSpace = (flow: TextFlow, needed: number) => {
+  if (remaining(flow.layout) >= needed) return;
+  continueOnNewPage(flow);
 };
 
 const drawStyledLines = (
@@ -567,10 +588,82 @@ const drawStyledLines = (
   }
 };
 
+/**
+ * A picture from inside a document, centred at its natural size (capped to the
+ * text width). One that would not fit a page is shrunk slightly when that is
+ * enough, otherwise printed at full width in page-sized bands — a phone
+ * screenshot of a transcript shrunk onto one page would be unreadable.
+ */
+const drawPicture = (flow: TextFlow, image: PDFImage) => {
+  const { layout } = flow;
+  const naturalW = image.width * PX_TO_PT;
+  const naturalH = image.height * PX_TO_PT;
+  const widthScale = Math.min(layout.contentWidth / naturalW, 1);
+  let drawW = naturalW * widthScale;
+  let drawH = naturalH * widthScale;
+  if (drawH > flow.capacity && drawH <= flow.capacity * SHRINK_TO_FIT_LIMIT) {
+    drawW *= flow.capacity / drawH;
+    drawH = flow.capacity;
+  }
+  const x = MARGIN_LEFT + (layout.contentWidth - drawW) / 2;
+
+  if (drawH <= flow.capacity) {
+    ensureTextSpace(flow, drawH + 4);
+    layout.page.drawImage(image, { x, y: layout.y - drawH, width: drawW, height: drawH });
+    layout.y -= drawH + 10;
+    return;
+  }
+
+  if (remaining(layout) < flow.capacity / 2) continueOnNewPage(flow);
+  let offset = 0;
+  for (;;) {
+    const band = remaining(layout);
+    const visible = Math.min(band, drawH - offset);
+    const bandBottom = layout.y - visible;
+    layout.page.pushOperators(
+      pushGraphicsState(),
+      rectangle(MARGIN_LEFT, bandBottom, layout.contentWidth, visible),
+      clip(),
+      endPath()
+    );
+    // Image top sits `offset` above the band top, so the band shows [offset, offset + visible].
+    layout.page.drawImage(image, { x, y: layout.y + offset - drawH, width: drawW, height: drawH });
+    layout.page.pushOperators(popGraphicsState());
+    layout.y = bandBottom;
+    if (offset + band >= drawH) break;
+    offset += band - SLICE_OVERLAP;
+    continueOnNewPage(flow);
+  }
+  layout.y -= 10;
+};
+
+const drawPictureNote = (flow: TextFlow, contentType: string) => {
+  const { fonts } = flow.layout;
+  const label = contentType ? ` (${contentType})` : "";
+  drawStyledLines(
+    flow,
+    wrapStyledRuns(
+      fonts,
+      [{ text: `[A picture in this document could not be printed${label} - open the original file.]`, italic: true }],
+      BODY_SIZE,
+      flow.layout.contentWidth
+    ),
+    BODY_SIZE
+  );
+  flow.layout.y -= 6;
+};
+
 const drawDocumentBlocks = (flow: TextFlow, blocks: DocumentTextBlock[]) => {
   const { layout } = flow;
   const { fonts } = layout;
   for (const block of blocks) {
+    if (block.kind === "image") {
+      const image = flow.pictures.get(block);
+      if (image === undefined) continue; // too small to be content
+      if (image) drawPicture(flow, image);
+      else drawPictureNote(flow, block.image.contentType);
+      continue;
+    }
     if (block.kind === "heading") {
       const size = block.level === 1 ? 13 : block.level === 2 ? 12 : 11;
       layout.y -= 6;
@@ -606,14 +699,51 @@ const drawDocumentBlocks = (flow: TextFlow, blocks: DocumentTextBlock[]) => {
   }
 };
 
-const appendTextBlocks = (
+/**
+ * Embeds every picture block up front (decoding is async). Tiny images are
+ * left out of the map so they are skipped; undecodable ones map to null.
+ */
+const embedPictures = async (
+  doc: PDFDocument,
+  blocks: DocumentTextBlock[]
+): Promise<Map<DocumentTextBlock, PDFImage | null>> => {
+  const pictures = new Map<DocumentTextBlock, PDFImage | null>();
+  for (const block of blocks) {
+    if (block.kind !== "image") continue;
+    const image = await toPrintImage(doc, block.image.bytes, block.image.contentType);
+    if (image && (image.width < MIN_PICTURE_PX || image.height < MIN_PICTURE_PX)) continue;
+    pictures.set(block, image);
+  }
+  return pictures;
+};
+
+/**
+ * Renders a document's text and pictures. Returns false (nothing drawn) when
+ * the document is only pictures and none of them could be decoded, so the
+ * caller prints the unavailable note instead of an empty page.
+ */
+const appendTextBlocks = async (
   layout: AppendixLayout,
   attachment: OrderedAttachment,
   blocks: DocumentTextBlock[]
-) => {
-  startAttachmentPage(layout, attachment, fileCaption(attachment, "text rendered from the uploaded document"));
-  drawDocumentBlocks({ layout, attachment, pageNo: 1 }, blocks);
+): Promise<boolean> => {
+  const pictures = await embedPictures(layout.doc, blocks);
+  const hasText = blocks.some((block) => block.kind !== "image");
+  const printable = Array.from(pictures.values()).some(Boolean);
+  if (!hasText && !printable) return false;
+  const caption = hasText
+    ? "text rendered from the uploaded document"
+    : "pictures from the uploaded document";
+  startAttachmentPage(layout, attachment, fileCaption(attachment, caption));
+  drawDocumentBlocks(
+    { layout, attachment, pageNo: 1, capacity: remaining(layout), pictures },
+    blocks
+  );
+  return true;
 };
+
+const UNDECODABLE_PICTURES =
+  "The document only contains pictures in a format the browser cannot decode (e.g. EMF / WMF / TIFF).";
 
 type TextOutcome =
   | { ok: true; blocks: DocumentTextBlock[] }
@@ -858,8 +988,7 @@ export const appendPacketAttachments = async (
           result = "merged";
         } else {
           const extracted = await extractAttachmentText(bytes, attachment.mime, attachment.ext);
-          if (extracted.ok) {
-            appendTextBlocks(layout, attachment, extracted.blocks);
+          if (extracted.ok && (await appendTextBlocks(layout, attachment, extracted.blocks))) {
             result = "embedded";
           } else {
             detail =
@@ -874,9 +1003,11 @@ export const appendPacketAttachments = async (
         isPlainTextAttachment(attachment.mime, attachment.ext)
       ) {
         const extracted = await extractAttachmentText(bytes, attachment.mime, attachment.ext);
-        if (extracted.ok) {
-          appendTextBlocks(layout, attachment, extracted.blocks);
+        if (extracted.ok && (await appendTextBlocks(layout, attachment, extracted.blocks))) {
           result = "embedded";
+        } else if (extracted.ok) {
+          detail = UNDECODABLE_PICTURES;
+          appendUnavailableNote(layout, attachment, detail);
         } else {
           detail =
             extracted.reason === "empty"
@@ -903,9 +1034,11 @@ export const appendPacketAttachments = async (
         const outcome = isLegacyWordAttachment(attachment.mime, attachment.ext)
           ? await legacyWordBlocks(attachment, bytes)
           : await spreadsheetBlocks(attachment, bytes);
-        if (outcome.ok) {
-          appendTextBlocks(layout, attachment, outcome.blocks);
+        if (outcome.ok && (await appendTextBlocks(layout, attachment, outcome.blocks))) {
           result = "embedded";
+        } else if (outcome.ok) {
+          detail = UNDECODABLE_PICTURES;
+          appendUnavailableNote(layout, attachment, detail);
         } else {
           detail = outcome.detail;
           appendUnavailableNote(layout, attachment, detail);
