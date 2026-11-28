@@ -330,7 +330,8 @@ const mammothMarkdown = mammoth as unknown as MammothMarkdown;
 
 type MammothImage = {
   contentType?: string;
-  read: () => Promise<Uint8Array | ArrayBuffer>;
+  /** Raw part bytes. Use this, not `read()`: `read()` wraps them in Node's `Buffer`, which browsers lack. */
+  readAsArrayBuffer: () => Promise<Uint8Array | ArrayBuffer>;
 };
 
 const convertDocx = async (
@@ -386,7 +387,7 @@ export const extractDocxContent = async (
       };
       images.push(entry);
       try {
-        const raw = await picture.read();
+        const raw = await picture.readAsArrayBuffer();
         entry.bytes =
           raw instanceof Uint8Array
             ? new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength)
