@@ -47,7 +47,17 @@ export default ({ strapi}) => ({
         ? { conference: id }
         : { conference: id, year };
 
-    // Hardcoded annual summary for 2024 (update if needed)
+    // Years recorded before item-level tracking keep their headcounts on the
+    // conference row itself (staff-entered, archived with that year).
+    if (id !== "-1") {
+      const conference = await findOneById("api::conference.conference", id, {});
+      if (Array.isArray(conference?.archived_headcounts)) {
+        return conference.archived_headcounts;
+      }
+    }
+
+    // Legacy fallback until the per-year migration moves these counts onto the
+    // 2024 Annual Conference row as `archived_headcounts`; remove after it runs.
     if (id === "1" && year === "2024") {
       return [
         [

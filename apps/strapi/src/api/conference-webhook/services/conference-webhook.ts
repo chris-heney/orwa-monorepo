@@ -33,8 +33,6 @@ const user_base = {
   password: "password",
 };
 
-const currentYear = new Date().getFullYear();
-
 // Strip the sandbox `test` token and null out card fields before anything is
 // persisted or emailed. Card number / expiration / CVV must NEVER leave the
 // payment processor call.
@@ -970,7 +968,8 @@ export default ({ strapi }) => {
       PAYMENT_GATEWAY_LOGIN_SANDBOX,
       PAYMENT_GATEWAY_KEY_SANDBOX,
       user_base,
-      currentYear,
+      // Per call: a module-level year captured at boot goes stale across Jan 1.
+      currentYear: new Date().getFullYear(),
     })
   };
 

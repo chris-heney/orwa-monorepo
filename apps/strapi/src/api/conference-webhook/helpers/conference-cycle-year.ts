@@ -1,14 +1,11 @@
+import { conferenceYearOf } from "../../conference/helpers/conference-series";
+
+/**
+ * The year records registered against this conference belong to. Each
+ * conference row is one year of an event, so its stored `year` wins; rows from
+ * before that column existed fall back to the year of their dates.
+ */
 export const conferenceCycleYear = (
   conference: Record<string, unknown> | null | undefined,
   fallbackYear = new Date().getFullYear()
-): number => {
-  const date =
-    conference?.start_date ??
-    conference?.end_date ??
-    conference?.registration_start ??
-    conference?.registration_end;
-
-  if (typeof date !== "string" || !date) return fallbackYear;
-  const year = new Date(`${date}T00:00:00Z`).getUTCFullYear();
-  return Number.isFinite(year) ? year : fallbackYear;
-};
+): number => conferenceYearOf(conference as never) ?? fallbackYear;

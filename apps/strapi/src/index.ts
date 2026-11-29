@@ -184,6 +184,48 @@ const configureAwardTypeApiTokenFind = async (strapi) => {
   }
 };
 
+/**
+ * `GET /conferences/resolve` is a custom route, so it ships with no grants.
+ * Whoever may already list conferences (a users-permissions role or a custom
+ * API token such as the public forms' VITE_API_KEY) may resolve one too —
+ * mirroring `find` exactly, so no caller gains access it did not have.
+ */
+const CONFERENCE_FIND = 'api::conference.conference.find';
+const CONFERENCE_RESOLVE = 'api::conference.conference.resolve';
+
+export const configureConferenceResolvePermissions = async (strapi) => {
+  try {
+    const permissionQuery = strapi.db.query('plugin::users-permissions.permission');
+    const permissions = await permissionQuery.findMany({
+      where: { action: { $in: [CONFERENCE_FIND, CONFERENCE_RESOLVE] } },
+      populate: ['role'],
+    });
+    const resolving = new Set(
+      permissions
+        .filter((p) => p.action === CONFERENCE_RESOLVE && p.role)
+        .map((p) => p.role.id),
+    );
+    for (const permission of permissions) {
+      const roleId = permission.role?.id;
+      if (permission.action !== CONFERENCE_FIND || roleId == null || resolving.has(roleId)) continue;
+      await permissionQuery.create({ data: { action: CONFERENCE_RESOLVE, role: roleId } });
+      resolving.add(roleId);
+    }
+
+    const tokenQuery = strapi.db.query('admin::api-token');
+    const tokenPermissionQuery = strapi.db.query('admin::api-token-permission');
+    const tokens = await tokenQuery.findMany({ populate: ['permissions'] });
+    for (const token of tokens || []) {
+      if (token.type === 'full-access' || token.type === 'read-only') continue;
+      const actions = new Set((token.permissions || []).map((p) => p.action));
+      if (!actions.has(CONFERENCE_FIND) || actions.has(CONFERENCE_RESOLVE)) continue;
+      await tokenPermissionQuery.create({ data: { action: CONFERENCE_RESOLVE, token: token.id } });
+    }
+  } catch (error) {
+    strapi.log.warn(`Unable to configure conference resolve permissions: ${error.message}`);
+  }
+};
+
 const seedAwardTypeCatalog = async (strapi) => {
   try {
     const { seedAwardTypes } = require('./api/award-type/seed');
@@ -541,6 +583,7 @@ export default {
     await configureGrantPdfPermissions(strapi);
     await configureScholarshipAwardPermissions(strapi);
     await configureAwardTypeApiTokenFind(strapi);
+    await configureConferenceResolvePermissions(strapi);
     await seedAwardTypeCatalog(strapi);
     await seedOrwefFormEmails(strapi);
     await seedDefaultRoleModules(strapi);

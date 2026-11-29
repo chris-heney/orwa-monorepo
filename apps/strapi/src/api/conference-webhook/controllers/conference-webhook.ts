@@ -42,6 +42,7 @@ import {
   verifyRegistrationTickets,
 } from "../helpers/ticket-verification";
 import { conferenceCycleYear } from "../helpers/conference-cycle-year";
+import { isFinalStatus } from "../../conference/helpers/conference-series";
 import { PriceTier, priceFor, resolvePriceTier } from "../helpers/price-tier";
 
 /**
@@ -94,7 +95,8 @@ const safeRegistrationErrorResponse = (
 
 export default ({ strapi }) => {
   const service = strapi.service("api::conference-webhook.conference-webhook");
-  const  currentYear  = new Date().getFullYear();
+  // Read the clock per call: a value captured at boot goes stale across Jan 1.
+  const currentYear = () => new Date().getFullYear();
 
   return {
     /**
@@ -141,7 +143,21 @@ export default ({ strapi }) => {
         const conferenceData = await findOneById("api::conference.conference", conference, {
           populate: "*"
         });
-        const eventYear = conferenceCycleYear(conferenceData, currentYear);
+        const eventYear = conferenceCycleYear(conferenceData, currentYear());
+
+        // Each conference row is one year of an event; once it is Archived or
+        // Cancelled it is history. Public checkouts (stale tabs, old kiosk links)
+        // must not add to it. Admin View may still record a late entry.
+        if (isFinalStatus(conferenceData?.status) && !adminOptions) {
+          strapi.log?.warn?.(
+            `[conference-webhook] refused registration for ${conferenceData?.status} conference ${conferenceData?.id}`
+          );
+          ctx.body = {
+            result: "error",
+            message: `Registration for ${eventYear} ${conferenceData?.name ?? "this conference"} is closed.`,
+          };
+          return;
+        }
         // Early (price_online) vs event pricing: the source alone is not enough
         // once the conference's online_registration_end date has passed.
         const priceTier: PriceTier = resolvePriceTier(
@@ -738,7 +754,7 @@ export default ({ strapi }) => {
     organization, 
     watersystem, 
     registrationId,
-    eventYear = currentYear
+    eventYear = currentYear()
   ) {
     if (registrationAddons.some((item) => item.label === "Water Taste Test Contestant")) {
       await strapi.documents("api::taste-test-contestant.taste-test-contestant").create({
@@ -886,7 +902,7 @@ export default ({ strapi }) => {
     organization,
     paymentType,
     body,
-    year = currentYear,
+    year = currentYear(),
   }: {
     registrationId: number | string;
     paymentData: any;
@@ -936,7 +952,7 @@ export default ({ strapi }) => {
     registrant, 
     organization, 
     logo,
-    eventYear = currentYear
+    eventYear = currentYear()
   ) {
     const total = sponsors.reduce((acc, sponsor) => acc + sponsor.amount, 0);
     const logoId = toMediaId(logo);
@@ -990,7 +1006,7 @@ export default ({ strapi }) => {
     registrationId, 
     priceTier, 
     organization,
-    eventYear = currentYear
+    eventYear = currentYear()
   ) {
     if (!tickets || tickets.length === 0) return;
     
@@ -1077,7 +1093,7 @@ export default ({ strapi }) => {
     organization, 
     conferenceData,
     priceTier,
-    eventYear = currentYear
+    eventYear = currentYear()
   ) {
     if (!booths || booths.length === 0) return;
     
@@ -1144,7 +1160,7 @@ export default ({ strapi }) => {
     organization,
     conferenceData,
     golfReservation: GolfReservation = noGolfReservation(),
-    eventYear = currentYear
+    eventYear = currentYear()
   ) {
     if (!tickets) return [];
     
@@ -1226,7 +1242,7 @@ export default ({ strapi }) => {
     conference, 
     registrationId, 
     contestantIds,
-    eventYear = currentYear
+    eventYear = currentYear()
   ) {
     console.log("Creating team with contestantIds:", contestantIds);
     

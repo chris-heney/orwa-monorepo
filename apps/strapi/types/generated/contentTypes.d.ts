@@ -1667,12 +1667,15 @@ export interface ApiConferenceConference extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
+    archived_headcounts: Schema.Attribute.JSON;
     attendee_information: Schema.Attribute.Component<
       'conference.conference-details',
       true
     >;
     attendee_price: Schema.Attribute.Decimal;
     available_contestants: Schema.Attribute.Integer;
+    backfilled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    booth_capacity: Schema.Attribute.Integer;
     booth_map: Schema.Attribute.Media<'images' | 'files' | 'videos' | 'audios'>;
     booth_price: Schema.Attribute.Integer;
     booth_price_2: Schema.Attribute.Decimal;
@@ -1691,11 +1694,14 @@ export interface ApiConferenceConference extends Struct.CollectionTypeSchema {
       'manyToMany',
       'api::conference-ticket.conference-ticket'
     >;
+    contestant_capacity: Schema.Attribute.Integer;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     description: Schema.Attribute.Blocks;
     end_date: Schema.Attribute.Date;
+    has_voting_delegates: Schema.Attribute.Boolean &
+      Schema.Attribute.DefaultTo<false>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -1726,6 +1732,7 @@ export interface ApiConferenceConference extends Struct.CollectionTypeSchema {
         'Kiosk Registration',
         'Closed',
         'Archived',
+        'Cancelled',
       ]
     >;
     training_hours_available: Schema.Attribute.Integer;
@@ -1738,6 +1745,7 @@ export interface ApiConferenceConference extends Struct.CollectionTypeSchema {
     >;
     vendor_price: Schema.Attribute.Decimal;
     venue: Schema.Attribute.Component<'simple.address', false>;
+    year: Schema.Attribute.Integer;
   };
 }
 

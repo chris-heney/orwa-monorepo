@@ -15,6 +15,9 @@
     "name": {
       "type": "string"
     },
+    "year": {
+      "type": "integer"
+    },
     "description": {
       "type": "blocks"
     },
@@ -26,7 +29,8 @@
         "Online Registration Closed",
         "Kiosk Registration",
         "Closed",
-        "Archived"
+        "Archived",
+        "Cancelled"
       ]
     },
     "start_date": {
@@ -145,6 +149,23 @@
     },
     "brochure_link": {
       "type": "string"
+    },
+    "contestant_capacity": {
+      "type": "integer"
+    },
+    "booth_capacity": {
+      "type": "integer"
+    },
+    "has_voting_delegates": {
+      "type": "boolean",
+      "default": false
+    },
+    "backfilled": {
+      "type": "boolean",
+      "default": false
+    },
+    "archived_headcounts": {
+      "type": "json"
     }
   }
 }
