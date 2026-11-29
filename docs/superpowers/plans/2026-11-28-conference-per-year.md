@@ -213,3 +213,22 @@ Verification for every phase: specs plus a headless browser run on real (local-c
 2. **Annual venues alternate between two places.** Venue stays a per-row component, editable any year. Rollover's dialog offers every distinct venue the series has used and defaults to the row from **two years back** when the series alternates (falls back to last year). Backfilled rows get no venue (unknown), editable later.
 3. **Golf capacity:** no decision needed. Migration sets `contestant_capacity = active Golfer contestants + available_contestants` per 2026 row (Fall 2026 = 43), and `booth_capacity = booths sold + booths_available`. Both editable.
 4. **Canned 2024 Annual meal counts:** keep them as data. New `archived_headcounts` JSON field on the conference. The summary service reads it when present, the hardcoded `id === "1" && year === "2024"` branch is removed, and the migration writes the values onto the 2024 Annual row.
+
+## Rollout status (2026-11-29)
+
+| Phase | State |
+| --- | --- |
+| 1. Strapi schema, resolve endpoint, uniqueness | Live |
+| 2. Data migration | Applied to production 2026-11-29 02:12 UTC: 7,481 linked records verified, before = after |
+| 3. conference-registration / conference-hub resolve links | Live |
+| 4. Member Manager per-year browsing (`index.cdb4a9d8.js`) | Live |
+| 5. Rollover action | Not started; needed before the Annual 2027 row (early January) |
+| 6. WordPress `conferences.php` (current instance per slug) | Not started; must ship before the first rollover |
+
+Production rows after migration: Annual 22 (2024) / 23 (2025) / 1 (2026);
+Expo 24 / 25 / 2; Fall 26 (2024) / 27 (2025, Cancelled) / 3 (2026).
+
+Rollback: DB dump `/root/backups/strapi_prod_v5-2026-11-29-0211-pre-conference-migration-apply.sql.gz`,
+image `ghcr.io/chris-heney/orwa-monorepo/strapi:rollback-2026-11-29-pre-migration-apply` (both on admin.orwa.org).
+
+Follow-up noted in the live check: a Cancelled year's summary still says "Wrapped N days ago".
