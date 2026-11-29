@@ -185,7 +185,7 @@ Each phase ships on its own and leaves everything working.
    - Schema fields; lifecycles (uniqueness, year stamping); the `resolve` endpoint; webhook uses `conference.year` and fixes the stale `currentYear`; Archived write guard; summary endpoint accepts id-only.
    - Old clients keep working because ids 1/2/3 stay valid.
    - Specs updated.
-2. **Migration script.** Rehearse locally, then run on production (see Migration above). Verify counts and spot-check Member Manager for 2024 / 2025 / 2026.
+2. **Migration script** (`scripts/conference-per-year-migrate.ts`). Rehearsed locally 2026-11-28: 7,481 linked children verified, rerun refuses. **Run on production together with phase 4**, because current Member Manager filters `conference 1 + year 2024`, which is empty once history moves to its own rows. Public apps and WordPress are unaffected by the migration alone (ids 1/2/3 stay the lowest, so they're still first-match, and they're still 2026). WordPress (phase 6) must ship before the first rollover (phase 5).
 3. **Public apps:** conference-registration and conference-hub switch to `resolve` and conference year. Build with the `env -u VITE_*` recipe, then rsync, flush and check the hash.
 4. **Member Manager:** single-id selection + migration of saved prefs, header switcher, drawer, Archived read-only, voting flag, summary prior-year sibling, schedule fixes, catalog tabs per instance. Visual check in light and dark mode on 2024 / 2025 / 2026 rows.
 5. **Rollover action**, Strapi + Member Manager. Rehearse on the local copy by rolling Annual 2026 → 2027, then do it for real together with staff.
