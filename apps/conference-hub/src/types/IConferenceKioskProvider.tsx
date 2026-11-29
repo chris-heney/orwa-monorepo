@@ -8,7 +8,7 @@ export type IConferenceVenue = {
     name: string
 }
 
-export type conferenceStatus = "Online Registration" | "Online Registration Closed" | "Kiosk Registration" | "Coming Soon" | "Archived" | "Closed"
+export type conferenceStatus = "Online Registration" | "Online Registration Closed" | "Kiosk Registration" | "Coming Soon" | "Archived" | "Cancelled" | "Closed"
 
 export interface IConference {
   /** Populated by `?populate=*` — drives the Tournament / Water Taste Test tabs. */

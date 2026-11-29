@@ -3,6 +3,7 @@ import { useFormContext } from "react-hook-form";
 import { useConferenceId } from "../../AppContextProvider";
 import { useGetRegistrations } from "../../data/API";
 import { IRegistrationPayload } from "../../types/types";
+import { conferenceYear } from "../../helpers/resolvedConference";
 
 const SelectPreviousRegistration = () => {
   const {
@@ -20,7 +21,7 @@ const SelectPreviousRegistration = () => {
 
   const { data: registrations } = useGetRegistrations(
     conference_id,
-    new Date().getFullYear()
+    conferenceYear()
   );
 
   const [isDropdownOpen, setDropdownOpen] = useState(false);

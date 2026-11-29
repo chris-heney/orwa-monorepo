@@ -41,6 +41,7 @@ const ConferenceStatus: React.FC<ConferenceStatusProps> = ({
 
   if (
     (conference.status === "Closed" ||
+      conference.status === "Cancelled" ||
       (conference.status === "Coming Soon" && !isAdminView)) &&
     !isAdminView
   ) {
@@ -68,7 +69,7 @@ const ConferenceStatus: React.FC<ConferenceStatusProps> = ({
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.5, duration: 1 }}
           >
-            {conference.status === "Closed" ? (
+            {conference.status === "Closed" || conference.status === "Cancelled" ? (
               // "ORWA Sequoyah Fall Conference, October 1-3, 2025:\n\nEVENT CANCELED!\n\nWe regret to inform you that the 2025 ORWA Sequoyah Fall Conference, originally scheduled for October 1–3, has been canceled. A recent fire at the host facility has caused significant damage and disrupted operations, making it impossible for the event to move forward as planned.\n\nWe know many of you were looking forward to this year's conference - we were too. This decision was not made lightly, and we deeply appreciate your understanding and continued support during this unexpected situation.\n\nAt this time, no rescheduled date is planned, but we are hopeful we'll be able to return to Sequoyah Lodge in the future. In the meantime, we'll keep you informed of any updates or alternate opportunities to connect later in the year.\n\nThank you again for your patience and support."
 
               <div className="text-xl font-bold whitespace-pre-line leading-relaxed text-gray-800 text-justify mx-auto max-w-2xl mt-4 mb-4" dangerouslySetInnerHTML={{ __html: (conference.closed_message ?? "").replace(/\n/g, '<br />') }} />

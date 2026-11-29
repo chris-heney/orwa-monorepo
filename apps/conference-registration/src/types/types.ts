@@ -431,6 +431,7 @@ export type conferenceStatus =
   | "Kiosk Registration"
   | "Coming Soon"
   | "Archived"
+  | "Cancelled"
   | "Closed";
 
 export interface IConference extends IConferenceDraft {
@@ -445,12 +446,15 @@ export interface IConference extends IConferenceDraft {
   attendee_price: number;
   vendor_price: number;
   closed_message: string;
+  /** Event key shared by every year of this conference (e.g. `/fall-conference/`). */
+  slug?: string | null;
   status:
     | "Online Registration"
     | "Online Registration Closed"
     | "Kiosk Registration"
     | "Coming Soon"
     | "Archived"
+    | "Cancelled"
     | "Closed";
   available_contestants: number;
   /** Last day (YYYY-MM-DD, inclusive) of `price_online` pricing. */

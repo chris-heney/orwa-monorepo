@@ -8,11 +8,13 @@ import { ISponsor } from "../types/ISponsor";
 import { FeedbackPayload } from "../types/IFeedbackPayload";
 import { IContestant } from "../types/IContestant";
 import { activeContestants } from "./contestantStatus";
+import { conferenceYear } from "./resolvedConference";
 
 const API_ENDPOINT = import.meta.env.VITE_API_ENDPOINT;
 const API_KEY = import.meta.env.VITE_API_KEY;
 
-const currentYear = new Date().getFullYear();
+// The conference row's year (one row per event per year), not the browser clock.
+const currentYear = conferenceYear();
 const conferenceId =
   new URLSearchParams(window.location.search).get("conference_id") ?? "3";
 

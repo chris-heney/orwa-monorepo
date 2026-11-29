@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import dayjs from 'dayjs';
 import { ScheduleItem } from '../types/IScheduleItem';
+import { conferenceYear } from './resolvedConference';
 
 // Function to check if any records have speaker, company, or description content
 export const checkForContentColumns = (dateRecords: ScheduleItem[]) => {
@@ -214,7 +215,7 @@ export const generateSchedulePDF = async (schedule: ScheduleItem[], conferenceNa
   // Add title
   const titleElement = document.createElement('div');
   titleElement.className = 'pdf-title';
-  const currentYear = new Date().getFullYear();
+  const currentYear = conferenceYear();
   titleElement.textContent = `ORWA ${conferenceName || 'Annual Conference'} ${currentYear}`;
   headerContainer.appendChild(titleElement);
 
@@ -542,7 +543,7 @@ export const generateSchedulePDF = async (schedule: ScheduleItem[], conferenceNa
     
     // Save PDF with cleaned filename
     const safeConferenceName = (conferenceName || 'Annual-Conference').replace(/[^a-z0-9]/gi, '-');
-    pdf.save(`${safeConferenceName}-Schedule-${new Date().getFullYear()}.pdf`);
+    pdf.save(`${safeConferenceName}-Schedule-${conferenceYear()}.pdf`);
   } catch (error) {
     console.error('Error generating PDF:', error);
   } finally {

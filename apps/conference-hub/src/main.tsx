@@ -1,10 +1,20 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './App'
 import './index.css'
+import { resolveConferenceInUrl } from './helpers/resolvedConference'
 
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-)
+// Point the URL at this event's current-year conference row first. App is
+// imported afterwards because helpers/API.ts reads conference_id and the year
+// once, at module load.
+void resolveConferenceInUrl({
+  endpoint: import.meta.env.VITE_API_ENDPOINT,
+  apiKey: import.meta.env.VITE_API_KEY,
+  defaultId: '3',
+}).finally(async () => {
+  const { default: App } = await import('./App')
+  ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  )
+})

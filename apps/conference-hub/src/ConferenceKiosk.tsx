@@ -11,7 +11,9 @@ function ConferenceKiosk() {
     useConferenceKioskProvider();
 
   const showSponsorMarquee =
-    (conference.status !== "Closed" && conference.status !== "Coming Soon") ||
+    (conference.status !== "Closed" &&
+      conference.status !== "Cancelled" &&
+      conference.status !== "Coming Soon") ||
     isAdminView;
 
   return (

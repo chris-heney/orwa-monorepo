@@ -72,7 +72,7 @@ const _transform_list = (data: IStrapiRecord[]) => data.map(_transform_single)
 
 
 export const useGetConferences = () => {
-  return useQuery({ queryKey: ['conferences'], queryFn: async () => _get('conferences', '?populate=*') })
+  return useQuery({ queryKey: ['conferences'], queryFn: async () => _get('conferences', '?populate=*&pagination[pageSize]=200') })
 }
 
 /**

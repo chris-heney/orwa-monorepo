@@ -2,10 +2,11 @@ import { useConferenceKioskProvider } from "../ConferenceKioskContextProvider";
 import { _sendEmail, _sendFeedback } from "../helpers/API";
 import Panel from "../components/Panel";
 import { ui } from "../ui/tokens";
+import { conferenceYear } from "../helpers/resolvedConference";
 
 export default function FeedbackForm() {
   const { conference } = useConferenceKioskProvider();
-  const year = new Date().getFullYear();
+  const year = conferenceYear();
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -44,7 +45,7 @@ export default function FeedbackForm() {
 
     _sendFeedback({
       conference: conference.id,
-      year: new Date().getFullYear(),
+      year,
       name: data.name.toString(),
       email: data.email.toString(),
       feedback: data.feedback.toString(),

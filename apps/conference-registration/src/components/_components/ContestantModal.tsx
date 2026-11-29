@@ -43,6 +43,7 @@ import {
   remainingGolfCapacity,
   remainingGolfSlots,
 } from "../../helpers/golfCapacity";
+import { conferenceYear } from "../../helpers/resolvedConference";
 
 interface ContestantModalProps {
   setIsOpen: React.Dispatch<
@@ -82,7 +83,7 @@ const ContestantModal: React.FC<ContestantModalProps> = ({
   const [autoSelectDone, setAutoSelectDone] = useState(false);
 
   const { data: registrations, isLoading: registrationsLoading } =
-    useGetRegistrations(String(conferenceId), new Date().getFullYear());
+    useGetRegistrations(String(conferenceId), conferenceYear());
 
   // Golf capacity — fetch fresh availability while the modal is open (stale
   // boot data is how the tournament oversold), fall back to the boot-time

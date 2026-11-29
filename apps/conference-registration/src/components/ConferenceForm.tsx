@@ -186,6 +186,7 @@ const ConferenceForm = () => {
       {/* Handle "Online Registration Closed" or "Coming Soon" */}
       {(ConferenceOptions.status === "Closed" ||
         ConferenceOptions.status === "Archived" ||
+        ConferenceOptions.status === "Cancelled" ||
         ConferenceOptions.status === "Online Registration Closed" ||
         ConferenceOptions.status === "Coming Soon") && (
         <div className="container mx-auto max-w-3xl px-4 py-8">
@@ -201,11 +202,13 @@ const ConferenceForm = () => {
             </h1>
           ) : (
             <h1 className="text-xl font-bold text-center">
-              {conferenceId === "1" &&
+              {/* Fallback when the conference has no closed_message: keyed on the
+                  event's slug, which is the same every year (ids change yearly). */}
+              {ConferenceOptions.slug?.includes("annual-meeting") &&
                 "Online registration is closed until February."}
-              {conferenceId === "2" &&
+              {ConferenceOptions.slug?.includes("equipment-expo") &&
                 "Online registration is closed, however attendees and additional Vendor Reps can still register at the event for $100 each."}
-              {conferenceId === "3" &&
+              {ConferenceOptions.slug?.includes("fall-conference") &&
                 "Online registration is closed, however attendees and additional Reps can still register at the event for $150 each."}
             </h1>
           )}

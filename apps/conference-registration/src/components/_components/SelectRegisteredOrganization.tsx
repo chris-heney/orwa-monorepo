@@ -2,6 +2,7 @@ import { useContext } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { ConferenceId } from '../../AppContextProvider'
 import { useGetRegistrations } from '../../data/API'
+import { conferenceYear } from "../../helpers/resolvedConference";
 
 const SelectRegisteredOrganization = () => {
 
@@ -10,7 +11,7 @@ const SelectRegisteredOrganization = () => {
     const {
         data: registrationOptions,
         isLoading: registrationLoading,
-    } = useGetRegistrations(conference_id as string, new Date().getFullYear())
+    } = useGetRegistrations(conference_id as string, conferenceYear())
 
     
     const uniqueOrganizations = registrationOptions?.filter((option, index, self) =>
