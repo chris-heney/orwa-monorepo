@@ -19,6 +19,7 @@ const statusTone = (status: string | undefined, T: SummaryTokens): string => {
       return T.water;
     case "Closed":
     case "Archived":
+    case "Cancelled":
       return T.exit;
     default:
       return T.textFaint;

@@ -25,6 +25,7 @@ import {
 } from "../../../helpers/Data";
 import ConferenceExtrasEditor from "../components/ConferenceExtrasEditor";
 import { useConferenceContext } from "../ConferenceContext";
+import { findRow } from "../helpers/conferenceYears";
 
 interface ConferenceAttendeeFieldsProps {
   context: "create" | "edit";
@@ -46,7 +47,7 @@ function typeLabelFromTicket(
 export const ConferenceAttendeeFields = ({
   context,
 }: ConferenceAttendeeFieldsProps) => {
-  const { currentFilter } = useConferenceContext();
+  const { currentFilter, conferences } = useConferenceContext();
   const [registrationType, setRegistrationType] = useState<
     "Vendor" | "Attendee" | null
   >(null);
@@ -133,17 +134,24 @@ export const ConferenceAttendeeFields = ({
       ? Number(record.year)
       : (currentFilter.year as number) ?? new Date().getFullYear();
 
+  // Voting delegates are a property of the conference (Annual), not its id.
+  const votingDelegates = Boolean(
+    findRow(conferences, conferenceId)?.has_voting_delegates
+  );
+
   return (
     <Box>
+      {/* Always submitted, whatever the ticket type or conference. */}
+      <Box display="none">
+        <NumberInput source="conference" defaultValue={conferenceId} label="Conference" />
+        <NumberInput source="year" defaultValue={yearValue} label="Year" />
+      </Box>
       <Grid container spacing={2}>
         <Grid
           item
           xs={12}
           md={
-            ticketType !== "Vendor" &&
-            (conferenceId === 1 || conferenceId === 3)
-              ? 6
-              : 12
+            ticketType !== "Vendor" && votingDelegates ? 6 : 12
           }
         >
           <Card sx={{ p: 1 }}>
@@ -327,7 +335,7 @@ export const ConferenceAttendeeFields = ({
           </Card>
         </Grid>
         {ticketType !== "Vendor" &&
-          conferenceId === 1 && (
+          votingDelegates && (
             <Grid item xs={12} md={6}>
               <Card sx={{ p: 1 }}>
                 <Typography variant="h6">Voting Delegates</Typography>
@@ -342,35 +350,11 @@ export const ConferenceAttendeeFields = ({
                         fullWidth
                       />
                     </Grid>
-                    {conferenceId === 1 && (
-                      <Grid item xs={12} md={6}>
-                        <SelectInput
-                          source="orwaag_voting_status"
-                          label="ORWAAG Voting Status"
-                          choices={VotingStatusOptions}
-                          fullWidth
-                        />
-                      </Grid>
-                    )}
-                    <Grid item xs={12} md={6} display={"none"}>
-                      <ReferenceInput
-                        source="conference"
-                        reference="conferences"
-                        fullWidth
-                      >
-                        <NumberInput
-                          source="conference"
-                          defaultValue={conferenceId}
-                          label="Conference"
-                          fullWidth
-                        />
-                      </ReferenceInput>
-                    </Grid>
-                    <Grid item xs={12} md={6} display={"none"}>
-                      <NumberInput
-                        source="year"
-                        defaultValue={yearValue}
-                        label="Year"
+                    <Grid item xs={12} md={6}>
+                      <SelectInput
+                        source="orwaag_voting_status"
+                        label="ORWAAG Voting Status"
+                        choices={VotingStatusOptions}
                         fullWidth
                       />
                     </Grid>

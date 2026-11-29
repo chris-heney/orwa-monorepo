@@ -14,6 +14,7 @@ import {
   getConferenceFilterId,
   getPrimaryConferenceId,
 } from "../helpers/mergeConferenceAcrossTabFilters";
+import { eventOptions, findRow, rowYear, yearOptions } from "../helpers/conferenceYears";
 
 interface BaseFilterProps {
   filterValues?: any;
@@ -40,14 +41,15 @@ const BaseFilter: React.FC<BaseFilterProps> = ({
   includeYear = true,
   multipleConferenceSelection = false,
 }) => {
-  const currentYear = new Date().getFullYear();
-  const conferenceYears = Array.from(
-    { length: currentYear - 2023 + 2 },
-    (_, i) => currentYear + 1 - i
-  );
-
   const { selectedTab, conferences } = useConferenceContext();
   const { filterValues, setFilters } = useListFilterContext();
+
+  // One row per event per year: list each event once (its row for the
+  // selected year when it has one) and the selected event's own years.
+  const selectedRow = findRow(conferences, getPrimaryConferenceId(filterValues));
+  const selectedYear = rowYear(selectedRow);
+  const events = eventOptions(conferences, selectedYear);
+  const years = yearOptions(conferences, selectedRow);
 
   const [searchKey, setSearchKey] = useState(`search-${selectedTab}`);
 
@@ -119,7 +121,7 @@ const BaseFilter: React.FC<BaseFilterProps> = ({
       )}
 
       <FilterList label="Conference" icon={<EventIcon />}>
-        {conferences?.map((conference: IConference & { entityId?: number }) => {
+        {events.map((conference: IConference & { entityId?: number }) => {
           const conferenceId = getConferenceFilterId(conference);
           if (conferenceId == null) return null;
 
@@ -139,15 +141,28 @@ const BaseFilter: React.FC<BaseFilterProps> = ({
         })}
       </FilterList>
 
-      {includeYear && (
+      {includeYear && years.length > 0 && (
         <FilterList label="Year" icon={<CalendarTodayIcon />}>
-          {conferenceYears.map((y) => (
-            <FilterListItem
-              key={`year-${y}`}
-              label={y.toString()}
-              value={{ year: y }}
-            />
-          ))}
+          {years.map(({ year, row }) => {
+            const rowConferenceId = getConferenceFilterId(row);
+            // Picking a year selects that event's row for the year, on every
+            // tab (catalog and Edit tabs filter by conference, not year).
+            const value = multipleConferenceSelection
+              ? { conferences: [rowConferenceId], year }
+              : { conference: rowConferenceId, year };
+            return (
+              <FilterListItem
+                key={`year-${year}`}
+                label={row.status === "Cancelled" ? `${year} · Cancelled` : year.toString()}
+                value={value}
+                isSelected={conferenceIsSelected}
+                toggleFilter={(val: any, filters: any) => {
+                  const next = conferenceToggleFilter(val, filters);
+                  return next === filters ? filters : { ...next, year };
+                }}
+              />
+            );
+          })}
         </FilterList>
       )}
     </>

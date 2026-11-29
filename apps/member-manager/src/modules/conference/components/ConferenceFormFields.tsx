@@ -1,7 +1,10 @@
 import React from "react";
-import { Card, Divider, Grid, Typography } from "@mui/material";
+import { Alert, Box, Card, Divider, Grid, Typography } from "@mui/material";
+import { useWatch } from "react-hook-form";
 import {
   AutocompleteArrayInput,
+  BooleanInput,
+  useRecordContext,
   DateInput,
   NumberInput,
   ReferenceInput,
@@ -12,9 +15,57 @@ import { StateChoices, conferenceStatus } from "../../../helpers/Data";
 import FileUploadField from "../../_components/FileUploadField";
 import { formSectionCardSx } from "../../../css/formLayout";
 
+/** Archived / Cancelled years are history: read-only except their status. */
+const FINAL_STATUSES = ["Archived", "Cancelled"];
+
 const ConferenceFormFields = () => {
+  const record = useRecordContext<{ backfilled?: boolean; year?: number }>();
+  const status = useWatch({ name: "status" }) as string | undefined;
+  const readOnly = FINAL_STATUSES.includes(String(status ?? ""));
 
   return (
+    <>
+    <Card sx={formSectionCardSx}>
+      <Grid container spacing={2} alignItems="flex-start">
+        <Grid item xs={12} md={3}>
+          <NumberInput
+            source="year"
+            label="Year"
+            fullWidth
+            disabled={readOnly}
+            helperText="One record per conference per year"
+          />
+        </Grid>
+        <Grid item xs={12} md={5}>
+          <SelectInput
+            source="status"
+            label="Status"
+            fullWidth
+            choices={conferenceStatus}
+            helperText={readOnly ? "Change the status to edit this year" : false}
+          />
+        </Grid>
+        <Grid item xs={12}>
+          {readOnly && (
+            <Alert severity="info" sx={{ mb: 1 }}>
+              {record?.year ?? "This year"} is {String(status).toLowerCase()} and kept as a historic
+              record: its settings are read-only so next year's setup can't overwrite them.
+            </Alert>
+          )}
+          {record?.backfilled && (
+            <Alert severity="warning">
+              Reconstructed from that year's registrations and schedule — the original
+              settings (prices, venue, hub text) were not kept.
+            </Alert>
+          )}
+        </Grid>
+      </Grid>
+    </Card>
+    <Box
+      component="fieldset"
+      disabled={readOnly}
+      sx={{ border: 0, p: 0, m: 0, minWidth: 0, opacity: readOnly ? 0.75 : 1 }}
+    >
     <Grid
       container
       spacing={0}
@@ -60,12 +111,10 @@ const ConferenceFormFields = () => {
               multiline
               rows={5}
             />
-            <SelectInput
+            <BooleanInput
+              source="has_voting_delegates"
+              label="Has voting delegates (ORWA / ORWAAG voting status on attendees)"
               helperText={false}
-              source="status"
-              label="Status"
-              fullWidth
-              choices={conferenceStatus}
             />
             <TextInput
               source="closed_message"
@@ -143,6 +192,22 @@ const ConferenceFormFields = () => {
                 label="Available Golf Contestants"
                 fullWidth
                 helperText="Golf tournament inventory — only Golfer tickets count against this limit. Fishing tickets are not limited by it."
+              />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <NumberInput
+                source="booth_capacity"
+                label="Booth Capacity"
+                fullWidth
+                helperText="Total booths for this year; next year's setup starts Booths Available here."
+              />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <NumberInput
+                source="contestant_capacity"
+                label="Golf Contestant Capacity"
+                fullWidth
+                helperText="Total golf spots for this year; next year's setup starts Available Golf Contestants here."
               />
             </Grid>
           </Grid>
@@ -320,6 +385,8 @@ const ConferenceFormFields = () => {
         </Card>
       </Grid>
     </Grid>
+    </Box>
+    </>
   );
 };
 

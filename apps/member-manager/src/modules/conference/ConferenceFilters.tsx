@@ -8,7 +8,6 @@ import {
   ContestantsFilter,
   DefaultFilter,
   MultiConferenceFilter,
-  SponsorshipFilter,
 } from "./filters";
 import RegistrationFilter from "./filters/RegistrationFilter";
 import BoothFilter from "./filters/BoothFilters";
@@ -73,15 +72,15 @@ const ConferenceFilters = () => {
             filterValues={filterValues}
             conferences={conferences}
             selectedTab={selectedTab}
-            includeYear={false}
           />
         );
       case "sponsorships":
+        // Same event + year picker as every tab (sponsorships are per year now).
         return (
-          <SponsorshipFilter
+          <DefaultFilter
             filterValues={filterValues}
             conferences={conferences}
-            includeSearch={true}
+            selectedTab={selectedTab}
           />
         );
       case "edit":
@@ -91,7 +90,6 @@ const ConferenceFilters = () => {
             conferences={conferences}
             includeSearch={false}
             selectedTab={selectedTab}
-            includeYear={false}
             disableDeselect={true}
           />
         );

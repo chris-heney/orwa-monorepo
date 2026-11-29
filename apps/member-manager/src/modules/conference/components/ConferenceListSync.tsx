@@ -15,6 +15,7 @@ import {
   CONTESTANT_STATUS_VIEW_STORE_KEY,
   DEFAULT_CONTESTANT_STATUS_FILTER,
 } from "../helpers/listQueryFilters";
+import { reconcileSelection } from "../helpers/conferenceYears";
 import type { ContestantStatusFilter } from "../helpers/listQueryFilters";
 
 /**
@@ -50,7 +51,7 @@ const ConferenceListSync = ({ children }: { children?: ReactNode }) => {
     CONTESTANT_STATUS_VIEW_STORE_KEY,
     DEFAULT_CONTESTANT_STATUS_FILTER
   );
-  const { setIsCreating } = useConferenceContext();
+  const { setIsCreating, conferences } = useConferenceContext();
   const [ready, setReady] = useState(false);
 
   const tabKey = tab?.key ?? "";
@@ -74,12 +75,14 @@ const ConferenceListSync = ({ children }: { children?: ReactNode }) => {
 
     let effective = selection;
     if (operatorEdit) {
-      const fromList = selectionFromFilters(
-        filterValues,
-        selection,
-        tabKey,
-        listResource
-      );
+      // One row per event per year: a new year means that event's row for
+      // the year; a new conference brings its own year.
+      const fromList =
+        reconcileSelection(
+          selectionFromFilters(filterValues, selection, tabKey, listResource),
+          conferences,
+          selection
+        ) ?? selection;
       if (!sameSelection(fromList, selection)) {
         effective = fromList;
         setStoredSelection(fromList);

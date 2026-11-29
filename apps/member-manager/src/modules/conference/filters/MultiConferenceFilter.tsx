@@ -13,7 +13,7 @@ const MultiConferenceFilter: React.FC<MultiConferenceFilterProps> = ({
   filterValues,
   conferences,
   selectedTab,
-  includeYear = false,
+  includeYear = true,
 }) => {
   return (
     <BaseFilter 

@@ -25,13 +25,18 @@ import { createRecord } from '../../_helpers/createRecord';
 import { ISharedMeta } from '../types/IConference';
 import { ConferenceAttendeeFields } from './AttendeeFormFields';
 import { getPrimaryConferenceId } from '../helpers/mergeConferenceAcrossTabFilters';
+import { findRow } from '../helpers/conferenceYears';
 
 const AttendeeList = () => {
-  const { isCreating, setIsCreating } = useConferenceContext();
+  const { isCreating, setIsCreating, conferences } = useConferenceContext();
 
   // Use the list context from the parent ListBase
   const { resource, filterValues } = useListContext();
   const listConferenceId = getPrimaryConferenceId(filterValues);
+  // Voting columns belong to conferences with voting delegates (Annual), not to an id.
+  const votingDelegates = Boolean(
+    findRow(conferences, listConferenceId)?.has_voting_delegates
+  );
 
   const [create] = useCreate();
   const notify = useNotify();
@@ -99,14 +104,14 @@ const AttendeeList = () => {
         <TextField source="email" label="Email" noWrap />
         <TextField source="phone" label="Phone" noWrap />
         <TextField source="organization" label="Organization" noWrap />
-        {listConferenceId === 1 && (
+        {votingDelegates && (
           <TextField
             source="orwa_voting_status"
             label="ORWA Voting Status"
             noWrap
           />
         )}
-        {listConferenceId === 1 && (
+        {votingDelegates && (
           <TextField
             source="orwaag_voting_status"
             label="ORWAAG Voting Status"

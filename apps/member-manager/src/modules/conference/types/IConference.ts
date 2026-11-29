@@ -32,6 +32,15 @@ export default interface IConference extends IConferenceDraft {
   status: string
   id: number
   venue: IConferenceVenue
+  /** Numeric primary key (the data provider maps `id` to the documentId). */
+  entityId?: number
+  /** Event key shared by every year of this conference, e.g. `/fall-conference/`. */
+  slug?: string | null
+  has_voting_delegates?: boolean | null
+  /** Reconstructed historic year (original settings not kept). */
+  backfilled?: boolean | null
+  booth_capacity?: number | null
+  contestant_capacity?: number | null
 }
 
 export interface ISharedMeta {

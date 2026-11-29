@@ -14,6 +14,7 @@ import {
   deriveConferenceRevenueBreakdown,
 } from "../../helpers/conferenceMetricContestants";
 import { contestSportOf } from "@orwa/conference-contest";
+import { rowForYear, rowId } from "../../helpers/conferenceYears";
 
 /** Coerce Strapi decimals / bigintegers (often strings) into numbers. */
 export const num = (v: unknown): number => {
@@ -175,14 +176,21 @@ export const useConferenceMetrics = (
     "conference-registrations",
     { ...RAW, filter: scope, pagination: PER_PAGE }
   );
+  // Last year lives on the same event's row for that year (one row per year).
+  const priorConference = useMemo(
+    () => (conference && year != null ? rowForYear(conferences, conference, year - 1) : undefined),
+    [conferences, conference, year]
+  );
+  const priorConfId = rowId(priorConference);
   const { data: priorRegistrations } = useGetList(
     "conference-registrations",
     {
       ...RAW,
-      filter: scopeFilter(confId, year != null ? year - 1 : undefined),
+      // No conference selected ("all"): compare every event's previous year.
+      filter: scopeFilter(confId == null ? undefined : priorConfId ?? undefined, year != null ? year - 1 : undefined),
       pagination: PER_PAGE,
     },
-    { enabled: year != null }
+    { enabled: year != null && (confId == null || priorConfId != null) }
   );
   const { data: attendees, isLoading: l2 } = useGetList("conference-attendees", {
     ...RAW,

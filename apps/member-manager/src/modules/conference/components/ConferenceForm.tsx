@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import { Box, Card, Typography, Divider } from "@mui/material";
 import { Button, useRecordContext } from "react-admin";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import ConferenceWebsiteAccordionBuilder from "./ConferenceWebsiteAccordionBuilder";
 import ConferenceFormFields from "./ConferenceFormFields";
 import { formSectionCardSx } from "../../../css/formLayout";
@@ -9,6 +9,9 @@ import { formSectionCardSx } from "../../../css/formLayout";
 const ConferenceForm = () => {
   const record = useRecordContext();
   const { setValue } = useFormContext();
+  // Archived / Cancelled years are history: their hub text is read-only too.
+  const status = useWatch({ name: "status" }) as string | undefined;
+  const readOnly = status === "Archived" || status === "Cancelled";
 
   useEffect(() => {
     if (!record) return;
@@ -73,6 +76,11 @@ const ConferenceForm = () => {
       </Box>
 
       {/* Accordion Sections */}
+      <Box
+        component="fieldset"
+        disabled={readOnly}
+        sx={{ border: 0, p: 0, m: 0, minWidth: 0, opacity: readOnly ? 0.75 : 1 }}
+      >
       {[
         {
           title: "Conference Details",
@@ -101,6 +109,7 @@ const ConferenceForm = () => {
           />
         </Card>
       ))}
+      </Box>
 
       {/* Footer Divider */}
       <Divider sx={{ mt: 4 }} />

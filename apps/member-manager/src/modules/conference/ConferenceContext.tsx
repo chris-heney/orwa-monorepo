@@ -24,10 +24,12 @@ import {
 import {
   CONFERENCE_SELECTION_STORE_KEY,
   ConferenceSelection,
+  LEGACY_TAB_FILTERS_STORE_KEY,
   YEARLESS_TABS,
   coerceSelection,
   readConferenceSelection,
 } from "./helpers/conferenceSelection";
+import { defaultSelection, reconcileSelection } from "./helpers/conferenceYears";
 import { usePageManifestOptional } from "../../framework/PageContext";
 import ScheduleBarProvider from "../Schedule/ScheduleBarContext";
 
@@ -170,6 +172,34 @@ const ConferenceContextProvider = ({ children }: PropsWithChildren) => {
         : null,
     [tickets, registrationAddons]
   );
+  // Conferences are one row per event per year: make the stored selection
+  // point at a real row whose year IS the selected year (a pre-migration
+  // `{ conference: 1, year: 2024 }` becomes Annual 2024's row). Every tab's
+  // permanent filter reads the store, so hold the shell until it is coherent.
+  const store = useStoreContext();
+  const [storedSelection, setStoredSelection] = useStore<ConferenceSelection | undefined>(
+    CONFERENCE_SELECTION_STORE_KEY,
+    undefined
+  );
+  const coherentSelection = useMemo(() => {
+    if (!conferences || conferences.length === 0) return null;
+    const hasSaved =
+      storedSelection != null ||
+      store.getItem<unknown>(LEGACY_TAB_FILTERS_STORE_KEY, undefined) != null;
+    const saved = readConferenceSelection((key, fallback) => store.getItem(key, fallback));
+    return hasSaved ? reconcileSelection(saved, conferences) : defaultSelection(conferences);
+  }, [conferences, storedSelection, store]);
+  const selectionReady =
+    !conferences ||
+    conferences.length === 0 ||
+    (coherentSelection != null &&
+      storedSelection != null &&
+      storedSelection.conference === coherentSelection.conference &&
+      storedSelection.year === coherentSelection.year);
+  useEffect(() => {
+    if (coherentSelection && !selectionReady) setStoredSelection(coherentSelection);
+  }, [coherentSelection, selectionReady, setStoredSelection]);
+
   const [storedCapabilities, setStoredCapabilities] = useStore<
     ConferenceCapabilities | null
   >(CONFERENCE_CAPABILITIES_STORE_KEY, null);
@@ -197,7 +227,8 @@ const ConferenceContextProvider = ({ children }: PropsWithChildren) => {
     conferencesLoading ||
     ticketsLoading ||
     addonsLoading ||
-    !capabilitiesReady ? (
+    !capabilitiesReady ||
+    !selectionReady ? (
     <Loading />
   ) : (
     <ConferenceBaseContextValue.Provider value={value}>

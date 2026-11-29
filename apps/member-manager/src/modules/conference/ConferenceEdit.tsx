@@ -38,7 +38,8 @@ const ConferenceEdit = () => {
 
   return (
     <Edit
-      title={''}
+      // An empty string makes react-admin fall back to "Conference" in the app bar.
+      title={<span />}
       resource="conferences"
       id={editId}
       actions={false}

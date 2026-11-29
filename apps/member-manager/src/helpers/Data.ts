@@ -483,6 +483,7 @@ export const conferenceStatus = [
   { id: 'Kiosk Registration', name: 'Kiosk Registration' },
   { id: 'Closed', name: 'Closed' },
   { id: 'Archived', name: 'Archived' },
+  { id: 'Cancelled', name: 'Cancelled' },
 ]
 /////////////////////////////////////
 
