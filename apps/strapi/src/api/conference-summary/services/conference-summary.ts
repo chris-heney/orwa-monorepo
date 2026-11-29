@@ -56,29 +56,6 @@ export default ({ strapi}) => ({
       }
     }
 
-    // Legacy fallback until the per-year migration moves these counts onto the
-    // 2024 Annual Conference row as `archived_headcounts`; remove after it runs.
-    if (id === "1" && year === "2024") {
-      return [
-        [
-          0,
-          {
-            name: "Lunch",
-            count: 173,
-            key: "Lunch",
-          },
-        ],
-        [
-          1,
-          {
-            name: "Dinner",
-            count: 175,
-            key: "Dinner",
-          },
-        ],
-      ];
-    }
-
     try {
       const [tickets, booths, registrations] = await Promise.all([
         strapi.documents("api::conference-attendee.conference-attendee").findMany({

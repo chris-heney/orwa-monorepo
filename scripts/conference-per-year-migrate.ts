@@ -56,6 +56,9 @@ export const CHILD_TABLES = [
   { table: "taste_test_contestants", link: "taste_test_contestants_conference_lnk", fk: "taste_test_contestant_id" },
 ] as const;
 
+/** The notice published when Fall 2025 was called off (kept in conference-hub until now). */
+export const FALL_2025_CANCELLED_MESSAGE = "ORWA Sequoyah Fall Conference, October 1-3, 2025:\n\nEVENT CANCELED!\n\nWe regret to inform you that the 2025 ORWA Sequoyah Fall Conference, originally scheduled for October 1\u20133, has been canceled. A recent fire at the host facility has caused significant damage and disrupted operations, making it impossible for the event to move forward as planned.\n\nWe know many of you were looking forward to this year's conference - we were too. This decision was not made lightly, and we deeply appreciate your understanding and continued support during this unexpected situation.\n\nAt this time, no rescheduled date is planned, but we are hopeful we'll be able to return to Sequoyah Lodge in the future. In the meantime, we'll keep you informed of any updates or alternate opportunities to connect later in the year.\n\nThank you again for your patience and support.";
+
 /** Staff-confirmed 2024 Annual meal headcounts, previously hardcoded in the summary service. */
 export const ANNUAL_2024_HEADCOUNTS = [
   [0, { name: "Lunch", count: 173, key: "Lunch" }],
@@ -210,12 +213,13 @@ export const migrate = async (db: Connection, report: Record<string, unknown>) =
       const end = dateInYear(isoDate(span.last_day), year);
       const status = backfillStatus(event.id, year);
       const headcounts = event.id === 1 && year === 2024 ? JSON.stringify(ANNUAL_2024_HEADCOUNTS) : null;
+      const closedMessage = status === "Cancelled" ? FALL_2025_CANCELLED_MESSAGE : null;
       const [result] = await db.query(
         `INSERT INTO conferences
            (document_id, name, slug, year, status, start_date, end_date, backfilled, has_voting_delegates,
-            archived_headcounts, created_at, updated_at, published_at, created_by_id, updated_by_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, NOW(3), NOW(3), NOW(3), ?, ?)`,
-        [documentId(), event.name, event.slug, year, status, start.value, end.value, event.votingDelegates ? 1 : 0, headcounts, author, author]
+            archived_headcounts, closed_message, created_at, updated_at, published_at, created_by_id, updated_by_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, NOW(3), NOW(3), NOW(3), ?, ?)`,
+        [documentId(), event.name, event.slug, year, status, start.value, end.value, event.votingDelegates ? 1 : 0, headcounts, closedMessage, author, author]
       );
       backfillIds.set(`${event.id}|${year}`, Number(result.insertId));
       backfilled.push({
