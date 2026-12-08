@@ -17,7 +17,8 @@ import RecordCount from '../modules/_components/RecordCount';
 import type { ActionManifest, PageCtx, TitleBarApi } from './manifest';
 import { usePageCtx, usePageManifest, useTitleBar } from './PageContext';
 import { HEADING_ACTION_SIZE, MAX_BAR_ACTIONS } from './layoutTokens';
-import { actionsFor } from './Drawers';
+import { actionsFor, FILTERS_DRAWER_ID } from './Drawers';
+import { useFiltersActionDecoration } from './ActiveFilters';
 
 const resolve = <T,>(
   value: T | ((ctx: PageCtx) => T) | undefined,
@@ -54,7 +55,26 @@ const ActionButton = ({
     const Component = action.component;
     return <Component ctx={ctx} api={api} />;
   }
+  return <PlainActionButton action={action} ctx={ctx} api={api} searchOpen={searchOpen} />;
+};
+
+const PlainActionButton = ({
+  action,
+  ctx,
+  api,
+  searchOpen,
+}: {
+  action: ActionManifest;
+  ctx: PageCtx;
+  api: TitleBarApi;
+  searchOpen: boolean;
+}) => {
   const Icon = action.icon;
+  // Filters toggle: count badge + "(N active)" while filters narrow the list.
+  const decorated = useFiltersActionDecoration(<Icon fontSize="small" />, action.label);
+  const isFilters = action.togglesDrawer === FILTERS_DRAWER_ID;
+  const icon = isFilters ? decorated.icon : <Icon fontSize="small" />;
+  const label = isFilters ? decorated.label : action.label;
   const active = action.togglesDrawer
     ? api.isDrawerOpen(action.togglesDrawer)
     : action.togglesSearch
@@ -62,8 +82,8 @@ const ActionButton = ({
     : undefined;
   return (
     <HeadingAction
-      icon={<Icon fontSize="small" />}
-      label={action.label}
+      icon={icon}
+      label={label}
       active={active}
       forceLabel={action.forceLabel}
       color={action.color}

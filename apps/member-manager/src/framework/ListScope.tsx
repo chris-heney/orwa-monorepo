@@ -15,6 +15,8 @@ import {
 } from 'react-admin';
 import type { ListManifest, PageCtx } from './manifest';
 import { usePageCtx, usePageManifest } from './PageContext';
+import { usePageValue } from './PageLocalState';
+import { ClearFiltersHeaderAction, FILTERS_RESET_NONCE_KEY } from './ActiveFilters';
 import { DEFAULT_PER_PAGE, DEFAULT_SORT } from './prefetch';
 import {
   parseStrapiInvalidQueryKey,
@@ -290,10 +292,12 @@ export const DefaultFiltersBody = () => {
   const { tab, page } = usePageManifest();
   const list = tab?.list ?? page.list;
   const { filterValues } = useListContext();
+  const [resetNonce] = usePageValue<number>(FILTERS_RESET_NONCE_KEY, 0);
   if (!list) return null;
   if (list.filterBody) {
     const Body = list.filterBody;
-    return <Body />;
+    // Remount after an outside Clear so self-seeding inputs drop stale text.
+    return <Body key={resetNonce} />;
   }
   return (
     <Box
@@ -307,7 +311,7 @@ export const DefaultFiltersBody = () => {
       }}
       data-filter-count={Object.keys(filterValues ?? {}).length}
     >
-      <FilterForm />
+      <FilterForm key={resetNonce} />
       {list.savedQueries ? <SavedQueriesList /> : null}
     </Box>
   );
@@ -318,7 +322,12 @@ export const DefaultFiltersHeaderActions = () => {
   const { tab, page } = usePageManifest();
   const list = tab?.list ?? page.list;
   const Extra = list?.filterHeaderActions;
-  return Extra ? <Extra /> : null;
+  return (
+    <>
+      <ClearFiltersHeaderAction />
+      {Extra ? <Extra /> : null}
+    </>
+  );
 };
 
 /** Hook for panel bodies: the manifest of the list they render in. */

@@ -55,6 +55,11 @@ export {
   prefetchTools,
 } from './prefetch';
 export { lazyPanel } from './lazyPanel';
+export {
+  ActiveFiltersBar,
+  ClearFiltersHeaderAction,
+  useActiveFilters,
+} from './ActiveFilters';
 export * from './actions';
 export {
   bulkDeleteAction,

@@ -34,6 +34,7 @@ import InvoicesFilters, {
   HIDE_MARKED_PAYMENTS_KEY,
 } from './componenets/InvoicesFilters';
 import SearchFilters from './componenets/SearchFilters';
+import { describeMembershipFilter } from './helpers/describeMembershipFilter';
 import { CustomSelectColumnsButton } from './componenets/CustomSelectColumnsButton';
 import { MembershipExportAction } from './componenets/MembershipExportAction';
 import { GridViewToggleAction } from './componenets/GridViewToggleAction';
@@ -119,6 +120,7 @@ const dashboard: PageManifest = {
           meta: { raw: true, populate: ['contacts'] },
           filterBody: WaterSystemFilter,
           filterHeaderActions: SaveQueryHeaderAction,
+          activeFilters: { describe: describeMembershipFilter },
         },
         actions: [
           createAction('watersystems', { label: 'Add Watersystem' }),
@@ -140,6 +142,7 @@ const dashboard: PageManifest = {
           sort: { field: 'id', order: 'ASC' },
           filterBody: AssociateListFilterSidebar,
           filterHeaderActions: SaveQueryHeaderAction,
+          activeFilters: { describe: describeMembershipFilter },
         },
         actions: [
           createAction('associates', { label: 'Add Associate' }),

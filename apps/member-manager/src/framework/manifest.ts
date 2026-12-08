@@ -112,6 +112,21 @@ export interface LazyPanel {
 }
 export type PanelSpec = ComponentType<any> | LazyPanel;
 
+/** One chip in the active-filters strip. */
+export interface ActiveFilterChip {
+  /** Short name, e.g. "Region". */
+  label: string;
+  /** Human value, e.g. "Region 1, Region 2". Omit for flag-like filters. */
+  value?: ReactNode;
+}
+
+/** Map one top-level filter key/value to a chip (`null` → generic fallback). */
+export type ActiveFilterDescriber = (
+  key: string,
+  value: unknown,
+  all: Record<string, unknown>
+) => ActiveFilterChip | null;
+
 export interface ListManifest {
   resource: string;
   /** Permanent filter merged over the user's filter values (same as ListBase `filter`). */
@@ -151,6 +166,14 @@ export interface ListManifest {
   savedQueries?: boolean;
   /** `false` disables the auto-generated Filters action + drawer. */
   filtersDrawer?: boolean;
+  /**
+   * Make applied filters obvious: a count badge on the Filters action, a
+   * "Filtered by" chip strip under the tab bar (each chip removable, plus
+   * Clear all), and a Clear button in the Filters drawer header. `describe`
+   * turns one filter key into a chip; return `null` to fall back to the
+   * generic label, or omit it entirely.
+   */
+  activeFilters?: boolean | { describe?: ActiveFilterDescriber };
   /** Show "N selected" in the bar while rows are selected (default true when selection actions exist). */
   selectionCount?: boolean;
 }

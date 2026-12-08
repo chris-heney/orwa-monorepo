@@ -40,6 +40,7 @@ import {
 import { moduleOfPage } from './registry';
 import { ListScope } from './ListScope';
 import { TitleBar } from './TitleBar';
+import { ActiveFiltersBar } from './ActiveFilters';
 import { TabStrip, panelId, tabId } from './TabStrip';
 import { Drawers } from './Drawers';
 import { PageLocalStateProvider } from './PageLocalState';
@@ -378,6 +379,7 @@ const PageShellInner = ({ page, module }: ShellProps & { module: ModuleManifest 
               }}
             />
           ) : null}
+          {hasList ? <ActiveFiltersBar /> : null}
         </Box>
         {panels}
         <Drawers />
