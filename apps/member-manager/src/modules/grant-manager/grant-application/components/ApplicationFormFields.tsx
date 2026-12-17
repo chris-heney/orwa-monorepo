@@ -3,6 +3,7 @@ import { Box, Button, Card, Divider, Grid, Typography } from "@mui/material";
 import {
   ArrayInput,
   AutocompleteArrayInput,
+  BooleanInput,
   DateInput,
   Loading,
   NumberInput,
@@ -439,7 +440,83 @@ const GrantApplicationFormFields = () => {
               multiline 
               rows={5}
             />
-            {/* <TextInput source="other_describe" label="Other Describe" fullWidth helperText={false}   multiline rows={3}/> */}
+            {/*
+              Everything below is applicant-entered and shown on the Show page,
+              so it must be editable here. `other_describe` in particular is
+              only visible on the public form while an "Other" project is
+              selected; once that project is removed the text lingers with no
+              way for the applicant to clear it (Pittsburg #20355).
+            */}
+            <TextInput
+              source="other_describe"
+              label="Other Description"
+              fullWidth
+              helperText="Free-text description from the 'Other' project option. Clear it if no Other project remains selected."
+              multiline
+              rows={3}
+            />
+            <TextInput
+              source="other_needs"
+              label="Other Needs"
+              fullWidth
+              helperText={false}
+              multiline
+              rows={3}
+            />
+            <TextInput
+              source="other_entities"
+              label="Other Funding Entities"
+              fullWidth
+              helperText="Other loans/grants/funding the applicant listed"
+              multiline
+              rows={3}
+            />
+            <Grid container columnSpacing={2}>
+              <Grid item xs={12} md={6}>
+                <BooleanInput
+                  source="money_set_aside"
+                  label="Other money/funding set aside"
+                  helperText={false}
+                />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <BooleanInput
+                  source="applied_to_other_loans"
+                  label="Applied for other loans/grants"
+                  helperText={false}
+                />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <BooleanInput
+                  source="lrsp_plan"
+                  label="Has an LRSP plan"
+                  helperText={false}
+                />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <BooleanInput
+                  source="satisfy_deq_issued_order"
+                  label="Satisfies a DEQ issued order"
+                  helperText={false}
+                />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <TextInput
+                  source="consent_order_number"
+                  label="Consent Order #"
+                  fullWidth
+                  helperText={false}
+                />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <NumberInput
+                  source="additional_funding_requested"
+                  label="Additional Funding Requested"
+                  fullWidth
+                  helperText={false}
+                />
+              </Grid>
+            </Grid>
           </Card>
           {/* Engineer Information */}
 

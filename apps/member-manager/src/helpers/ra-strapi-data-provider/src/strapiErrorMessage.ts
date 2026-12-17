@@ -14,6 +14,30 @@
 
 type StrapiValidationDetail = {
   message?: unknown;
+  path?: unknown;
+  value?: unknown;
+};
+
+const UNIQUE_MESSAGE = "This attribute must be unique";
+
+/**
+ * Strapi's unique-constraint message never says which field or value
+ * collided, so "This attribute must be unique" left staff guessing (Gotebo
+ * #20379: a contact email already owned by another record). Name both.
+ */
+const describeValidationDetail = (entry: StrapiValidationDetail): string | null => {
+  const message = asNonEmptyString(entry.message);
+  if (!message) return null;
+  if (message !== UNIQUE_MESSAGE) return message;
+
+  const field = Array.isArray(entry.path)
+    ? entry.path.filter((part) => typeof part === "string").join(".")
+    : null;
+  const value = asNonEmptyString(entry.value);
+  if (!field) return message;
+  return value
+    ? `Another record already uses the ${field} "${value}". Choose a different ${field} or open the record that owns it.`
+    : `Another record already uses this ${field}.`;
 };
 
 const asRecord = (value: unknown): Record<string, unknown> | null =>
@@ -40,7 +64,10 @@ const readValidationDetails = (
   if (!Array.isArray(errors)) return null;
 
   const messages = (errors as StrapiValidationDetail[])
-    .map((entry) => asNonEmptyString(asRecord(entry)?.message))
+    .map((entry) => {
+      const detail = asRecord(entry);
+      return detail ? describeValidationDetail(detail as StrapiValidationDetail) : null;
+    })
     .filter((message): message is string => message !== null);
 
   return messages.length > 0 ? messages.join("; ") : null;
@@ -57,6 +84,12 @@ export const extractStrapiErrorMessage = (body: unknown): string | null => {
   const error = asRecord(payload.error);
   const message = asNonEmptyString(error?.message) ?? asNonEmptyString(payload.message);
   const details = error ? readValidationDetails(error) : null;
+
+  // The per-field text already carries the field and value; the generic
+  // top-level "This attribute must be unique" would only repeat it.
+  if (message === UNIQUE_MESSAGE && details) {
+    return details;
+  }
 
   if (message && details && !message.includes(details)) {
     return `${message}: ${details}`;

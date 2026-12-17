@@ -83,6 +83,7 @@ export interface IGrantApplication {
   }
   consent_order_number: string
   additional_information: string
+  other_entities?: string | null
   approved_projects: IProject[]
   selected_projects: IProject[]
   application_id: number

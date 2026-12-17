@@ -761,6 +761,22 @@ const GrantApplicationDetails = () => {
                 />
               </Grid>
             )}
+            {record.other_entities && (
+              <Grid item xs={6} sm={6} md={6}>
+                <ListItem
+                  sx={{
+                    fontWeight: "bold",
+                    marginRight: "5px",
+                  }}
+                >
+                  Other Funding Entities{" "}
+                </ListItem>
+                <Divider />
+                <Typography ml={2} sx={{ whiteSpace: "pre-line" }}>
+                  {record.other_entities}
+                </Typography>
+              </Grid>
+            )}
           </Grid>
         </Grid>
         {/* Engineer info/report/files */}

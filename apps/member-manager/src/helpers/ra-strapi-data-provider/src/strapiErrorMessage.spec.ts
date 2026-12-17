@@ -19,6 +19,31 @@ describe("extractStrapiErrorMessage", () => {
     ).toBe(SOLD_OUT);
   });
 
+  it("names the field and value for a unique-constraint rejection", () => {
+    expect(
+      extractStrapiErrorMessage({
+        data: null,
+        error: {
+          status: 400,
+          name: "ValidationError",
+          message: "This attribute must be unique",
+          details: {
+            errors: [
+              {
+                path: ["email"],
+                message: "This attribute must be unique",
+                name: "ValidationError",
+                value: "gotebocityhall@yahoo.com",
+              },
+            ],
+          },
+        },
+      })
+    ).toBe(
+      'Another record already uses the email "gotebocityhall@yahoo.com". Choose a different email or open the record that owns it.'
+    );
+  });
+
   it("appends per-field validation details to the summary message", () => {
     expect(
       extractStrapiErrorMessage({
