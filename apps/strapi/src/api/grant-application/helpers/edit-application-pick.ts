@@ -6,6 +6,8 @@ export type EditableApplication = {
   documentId?: string;
   legal_entity_name?: string | null;
   status?: StatusName;
+  /** Applicant email stamped on the row at submit/edit time. */
+  email?: string | null;
   point_of_contact?: { email?: string | null } | null;
   chairman?: { email?: string | null } | null;
   engineer?: { email?: string | null } | null;
@@ -33,6 +35,7 @@ export function pickApplicationForEdit<T extends { status?: StatusName }>(
 
 export function contactEmails(application: EditableApplication): string[] {
   const contacts = [
+    { email: application.email },
     application.point_of_contact,
     application.chairman,
     application.engineer,

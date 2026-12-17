@@ -16,6 +16,7 @@ import {
   switchedApplicationNotice,
 } from "../helpers/edit-application-pick";
 import { invalidMediaField } from "../helpers/applicant-pdf-rules";
+import { isSamePerson, otherDescribeFor } from "../helpers/contact-identity";
 
 /**
  * 400 for media fields that are not uploaded file ids. gapp-form sends the
@@ -88,93 +89,117 @@ export default ({ strapi }) => {
       : { userId: null, wp_uid: null };
   };
 
-  const getContact = async (email, contactData, userData) => {
-    // console.log('Search for contact with email: ', email);
+  /**
+   * A different person is using an email that already belongs to someone
+   * else (shared office inbox). Email is unique on contacts, so the second
+   * person gets their own record *without* the email instead of overwriting
+   * the first person's name. Reuses an identical email-less record when one
+   * already exists so repeated submissions do not pile up duplicates.
+   */
+  const separatePersonContact = async (contactData) => {
+    const { email: _ignored, ...withoutEmail } = contactData;
+    const existing =
+      (await strapi.documents("api::contact.contact").findMany({
+        fields: ["id", "first", "last", "phone", "title"],
+        filters: {
+          email: { $null: true },
+          first: { $eqi: (contactData.first ?? "").trim() },
+          last: { $eqi: (contactData.last ?? "").trim() },
+        },
+        limit: 1,
+      })) || [];
 
+    if (existing.length > 0) {
+      await updateContact(existing[0].id, {
+        phone: contactData.phone || existing[0].phone,
+        title: contactData.title || existing[0].title,
+      });
+      return { ...existing[0], ...withoutEmail, user: null, passport: null };
+    }
+
+    const created = await strapi.documents("api::contact.contact").create({
+      data: withoutEmail,
+    });
+    return { ...created, user: null, passport: null };
+  };
+
+  /**
+   * Find-or-create the contact for a form contact payload.
+   *
+   * `linkedContact` is the record currently in this role on the application
+   * being edited; when it already owns the submitted email it is the same
+   * person and may be renamed (typo fixes). Otherwise a record found by email
+   * is only reused when the names agree (see contact-identity.ts).
+   */
+  const getContact = async (email, contactData, userData, linkedContact = null) => {
     const contactList =
       (await strapi.documents("api::contact.contact").findMany({
-        fields: ["id", "first", "last", "phone", "contact_type"],
+        fields: ["id", "first", "last", "phone", "title", "contact_type"],
         filters: { email },
         limit: 1,
         populate: { user: true },
       })) || [];
 
-    // console.log('Contact Search Results:', JSON.stringify(contactList));
-
     // Contact Not Found ... Creating One
     if (contactList.length === 0) {
-      // console.log('No Contact Found.  Creating One.', JSON.stringify(contactData));
       contactList.push(
         await strapi.documents("api::contact.contact").create({
           data: contactData,
         })
       );
-      // console.log('Contact created.', JSON.stringify(contactList[0]));
-      // console.log('Now we will try to find a user.');
     }
+
+    const found = contactList[0];
+    const isLinkedRecord =
+      linkedContact?.id != null && Number(linkedContact.id) === Number(found.id);
+
+    if (!isLinkedRecord && !isSamePerson(found, contactData)) {
+      console.log(
+        `Contact ${found.id} (${found.first} ${found.last}) already owns ${email}; ` +
+          `creating a separate record for ${contactData.first} ${contactData.last}`
+      );
+      return separatePersonContact(contactData);
+    }
+
+    // Same person: fill in blanks, refresh changeable details, and only
+    // rename when this is the record already linked in this role.
+    await updateContact(found.id, {
+      first: isLinkedRecord ? contactData.first || found.first : found.first || contactData.first,
+      last: isLinkedRecord ? contactData.last || found.last : found.last || contactData.last,
+      phone: contactData.phone || found.phone,
+      title: contactData.title || found.title,
+    });
 
     // Contact Found With User Included
-    if (contactList[0].user) {
-      // console.log('Returning contact with user: ', JSON.stringify({
-      //   ...contactList[0],
-      //   user: contactList[0].user?.id,
-      //   passport: contactList[0].user?.wp_uid
-      // }));
-
-      // Update the contact found with missing informatioon
-
-      console.log("Updating Contact:", JSON.stringify(contactList[0]));
-      await updateContact(contactList[0].id, {
-        first: contactData.first ? contactData.first : contactList[0].first,
-        last: contactData.last ? contactData.last : contactList[0].last,
-        phone: contactData.phone ? contactData.phone : contactList[0].phone,
-      });
-
+    if (found.user) {
       return {
-        ...contactList[0],
-        user: contactList[0].user?.id,
-        passport: contactList[0].user?.wp_uid,
+        ...found,
+        user: found.user?.id,
+        passport: found.user?.wp_uid,
       };
-    }
-
-    // Update the contact found with missing informatioon
-
-    if (contactList[0].first || contactList[0].last || contactList[0].phone) {
-      await updateContact(contactList[0].id, {
-        first: contactList[0].first ? contactList[0].first : contactData.first,
-        last: contactList[0].last ? contactList[0].last : contactData.last,
-        phone: contactList[0].phone ? contactList[0].phone : contactData.phone,
-      });
     }
 
     const { userId, wp_uid } = await getUserIdByEmail(email);
 
     // User Found: Return the contact with user
     if (userId) {
-      // @TODO: Update the contact with the user
-
-      await updateContact(contactList[0].id, {
+      await updateContact(found.id, {
         user: userId,
       });
-      // await strapi.entityService.update('api::contact.contact', contactList[0].id, { data: { user: userId } });
-
-      // console.log('Returning Contact with found user:', JSON.stringify({ ...contactList[0], userId, passport: wp_uid }));
 
       return {
-        ...contactList[0],
+        ...found,
         user: userId,
         passport: wp_uid,
       };
     }
 
     // User Not Found: Create user and return contact with the new user
-    // console.log('User Not Found.  Creating One.', JSON.stringify(userData));
     const user = await strapi.plugins["users-permissions"].services.user.add(
       userData
     );
-    // console.log('User Manually Created:', JSON.stringify(user));
     return {
-      ...contactList[0],
+      ...found,
       user: user.id,
       passport: null,
     };
@@ -210,8 +235,15 @@ export default ({ strapi }) => {
     password: "password",
   };
 
-  /** Upsert a contact (and backing user) from a form contact payload. */
-  const upsertFormContact = async (contact): Promise<IContactEntity | null> => {
+  /**
+   * Upsert a contact (and backing user) from a form contact payload.
+   * `linkedContact` is the record currently in this role on the application
+   * being edited (edit-session only) so the same person can be renamed.
+   */
+  const upsertFormContact = async (
+    contact,
+    linkedContact = null
+  ): Promise<IContactEntity | null> => {
     if (!contact?.email) return null;
     return getContact(
       contact.email,
@@ -227,22 +259,51 @@ export default ({ strapi }) => {
         username: contact.email,
         email: contact.email,
         password: btoa(contact.email),
-      }
+      },
+      linkedContact
     );
   };
 
   const upsertAdditionalContacts = async (
-    additional_contacts
+    additional_contacts,
+    linkedContacts: Array<{ id?: number; email?: string | null }> = []
   ): Promise<number[]> => {
     const ids: number[] = [];
     for (const contact of additional_contacts ?? []) {
-      const upserted = await upsertFormContact(contact);
+      const linked = linkedContacts.find(
+        (candidate) =>
+          typeof candidate?.email === "string" &&
+          typeof contact?.email === "string" &&
+          candidate.email.trim().toLowerCase() === contact.email.trim().toLowerCase()
+      );
+      const upserted = await upsertFormContact(contact, linked ?? null);
       if (upserted) ids.push(upserted.id);
     }
     return ids;
   };
 
+  /**
+   * Names of the project types in `selected_projects`, used to decide whether
+   * the free-text "Other Describe" box is in play (see contact-identity.ts).
+   */
+  const selectedProjectNames = async (
+    selected_projects: Array<string | number> | undefined
+  ): Promise<string[]> => {
+    const ids = (selected_projects ?? [])
+      .map((project) => parseInt(String(project), 10))
+      .filter((id) => Number.isFinite(id));
+    if (ids.length === 0) return [];
+    const projects =
+      (await strapi.documents("api::project-type.project-type").findMany({
+        fields: ["id", "name"],
+        filters: { id: { $in: ids } },
+        limit: ids.length,
+      })) || [];
+    return projects.map((project) => project.name ?? "");
+  };
+
   const contactEmailClauses = (email: string) => [
+    { email: { $eqi: email } },
     { point_of_contact: { email: { $eqi: email } } },
     { chairman: { email: { $eqi: email } } },
     { engineer: { email: { $eqi: email } } },
@@ -638,12 +699,16 @@ export default ({ strapi }) => {
           const projectIds = selected_projects.map((project) =>
             parseInt(project)
           );
+          const projectNames = await selectedProjectNames(selected_projects);
 
           const data = {
             legal_entity_name,
             facility_id,
             population_served,
             previous_application_id: original_application_number,
+            // Applicant email on the row itself so edit-link lookups keep
+            // working even when the POC record had to be split (see getContact)
+            email: point_of_contact?.email ?? null,
             county,
             physical_address_street,
             physical_address_line_two,
@@ -663,7 +728,7 @@ export default ({ strapi }) => {
             chairman_also_mayer_of_municipal_city,
             has_engineer,
             drinking_or_wastewater,
-            other_describe,
+            other_describe: otherDescribeFor(projectNames, other_describe),
             description_justification_estimated_cost,
             combined_cost_of_projects,
             requested_grant_amount,
@@ -976,23 +1041,35 @@ export default ({ strapi }) => {
 
         if (rejectInvalidMedia(ctx, payload as Record<string, unknown>)) return;
 
-        const pocContact = await upsertFormContact(payload.point_of_contact);
-        const chairmanContact = await upsertFormContact(payload.chairman);
+        // Pass the record currently in each role so a same-email contact can
+        // be corrected in place instead of being treated as a new person.
+        const pocContact = await upsertFormContact(
+          payload.point_of_contact,
+          application.point_of_contact ?? null
+        );
+        const chairmanContact = await upsertFormContact(
+          payload.chairman,
+          application.chairman ?? null
+        );
         const engineerContact =
           payload.has_engineer && payload.engineer
-            ? await upsertFormContact(payload.engineer)
+            ? await upsertFormContact(payload.engineer, application.engineer ?? null)
             : null;
         const additionalContactIds = await upsertAdditionalContacts(
-          (payload as any).additional_contacts
+          (payload as any).additional_contacts,
+          application.additional_contacts ?? []
         );
+        const projectNames = await selectedProjectNames(payload.selected_projects);
 
         const data: Record<string, unknown> = {
           ...payload,
           previous_application_id: payload.original_application_number,
+          email: payload.point_of_contact?.email ?? application.email ?? null,
           point_of_contact: pocContact?.id ?? null,
           chairman: chairmanContact?.id ?? null,
           engineer: engineerContact?.id ?? null,
           additional_contacts: additionalContactIds,
+          other_describe: otherDescribeFor(projectNames, payload.other_describe),
           selected_projects: (payload.selected_projects ?? []).map((project) =>
             parseInt(project)
           ),

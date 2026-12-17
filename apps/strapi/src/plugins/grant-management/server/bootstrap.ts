@@ -88,8 +88,10 @@ export default async ({ strapi }: { strapi: any }) => {
             attachment,
           };     
           const payload2 = {
-            to: application.point_of_contact ? application.point_of_contact.email : application.email ? application.email : null,
-            // to: `${application.point_of_contact.email}`,
+            // The POC record can lack an email when it shares an inbox with
+            // another contact (see getContact); the row-level email is the
+            // address the applicant actually typed.
+            to: application.point_of_contact?.email || application.email || null,
             // to: "marcosje2005@gmail.com",
             from: emailTemplate.from_name + `<${emailTemplate.from_email}>`,
             subject: subject,
