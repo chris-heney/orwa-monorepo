@@ -11,6 +11,35 @@ import { stateOptions } from "../data/stateOptions";
 import ZipCodeInput from "./_components/ZipCodeInput";
 import { ValidationHighlight } from "../helpers/validationHighlight";
 
+type FormContact = {
+  first?: string;
+  last?: string;
+  email?: string;
+};
+
+const normalize = (value: unknown) =>
+  String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * Contact emails are unique in ORWA's records, so two different people
+ * sharing one address cannot both be reached by email. Say so up front
+ * instead of silently merging them (Gotebo #20379).
+ */
+export const sharedContactEmailNotice = (
+  poc: FormContact | undefined,
+  chairman: FormContact | undefined
+): string | null => {
+  const pocEmail = normalize(poc?.email);
+  const chairEmail = normalize(chairman?.email);
+  if (!pocEmail || pocEmail !== chairEmail) return null;
+
+  const pocName = `${normalize(poc?.first)} ${normalize(poc?.last)}`.trim();
+  const chairName = `${normalize(chairman?.first)} ${normalize(chairman?.last)}`.trim();
+  if (!pocName || !chairName || pocName === chairName) return null;
+
+  return `The Chairman is using the same email as the Point of Contact (${poc?.email}). Only the Point of Contact will be reachable at that address; the Chairman will be saved without an email unless you enter a different one.`;
+};
+
 const SystemAndContactStep = () => {
   const { watch, setValue } = useFormContext();
   const physical_same_as_mailing = watch("physical_same_as_mailing");
@@ -198,6 +227,20 @@ const SystemAndContactStep = () => {
               helperText="Chairman of the board of the public water system."
             />
           </div>
+          {sharedContactEmailNotice(
+            watch("point_of_contact"),
+            watch("chairman")
+          ) && (
+            <p
+              role="note"
+              className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-left text-sm text-amber-900"
+            >
+              {sharedContactEmailNotice(
+                watch("point_of_contact"),
+                watch("chairman")
+              )}
+            </p>
+          )}
           <div className="mt-4">
             <CheckboxInput
               name="has_engineer"

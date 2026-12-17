@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useFormContext } from "react-hook-form";
 import { useGetProjects } from "../data/API";
 import { MultiSelect } from "./_components/MultiSelectInput";
@@ -11,7 +12,7 @@ import { ValidationHighlight } from "../helpers/validationHighlight";
 
 const FundingRequestStep = () => {
   const { data: wastewaterProjects, isLoading } = useGetProjects();
-  const { watch } = useFormContext();
+  const { watch, setValue, getValues } = useFormContext();
   const drinking_or_wastewater = watch("drinking_or_wastewater") ?? "Drinking Water";
   const selectedProjects = watch("selected_projects") ?? [];
 
@@ -22,6 +23,16 @@ const FundingRequestStep = () => {
     );
     return project && project.name === "Other Describe (1)";
   });
+
+  // The Describe box disappears when "Other" is deselected, but its text
+  // would still be submitted and shown to the committee with no way for the
+  // applicant to remove it (Pittsburg #20355). Clear it with the selection.
+  useEffect(() => {
+    if (isLoading || isOtherSelected) return;
+    if ((getValues("other_describe") ?? "") !== "") {
+      setValue("other_describe", "", { shouldDirty: true });
+    }
+  }, [isLoading, isOtherSelected, getValues, setValue]);
 
   return isLoading ? (
     <Loading />
