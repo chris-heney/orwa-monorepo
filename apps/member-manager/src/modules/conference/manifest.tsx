@@ -35,6 +35,7 @@ import ConferenceTitle from "./components/ConferenceTitle";
 import VendorAttendeeExportButton from "./components/VendorAttendeeExportButton";
 import { conferencePanel } from "./components/conferencePanel";
 import { inlineAddAction } from "./components/ConferenceAddAction";
+import { addConferenceAction } from "./components/AddConferenceDialog";
 import { conferenceExportAction } from "./components/ConferenceExportAction";
 import { scheduleBarActions } from "../Schedule/scheduleActions";
 import {
@@ -332,6 +333,7 @@ export const conferenceModule: ModuleManifest = {
         defaultTab: "summary",
         tabs,
       },
+      actions: [addConferenceAction],
     },
   ],
 };

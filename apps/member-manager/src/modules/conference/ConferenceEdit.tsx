@@ -3,7 +3,7 @@ import { Edit, SimpleForm, useListContext } from 'react-admin'
 import ConferenceForm from './components/ConferenceForm'
 import CustomToolBar from '../_components/CustomToolbar'
 import { useConferenceContext } from './ConferenceContext'
-import { DEFAULT_CONFERENCE_ID } from './helpers/mergeConferenceAcrossTabFilters'
+import { defaultSelection, type ConferenceRow } from './helpers/conferenceYears'
 
 /**
  * Resolve filter/store conference value (often numeric entityId) to the
@@ -12,8 +12,7 @@ import { DEFAULT_CONFERENCE_ID } from './helpers/mergeConferenceAcrossTabFilters
 function resolveConferenceEditId(
   filterConference: unknown,
   conferences: Array<{ id?: unknown; entityId?: unknown }> | undefined
-): string | number {
-  const fallback = filterConference ?? DEFAULT_CONFERENCE_ID
+): string | number | undefined {
   const match = conferences?.find(
     (c) =>
       c.id === filterConference ||
@@ -25,7 +24,16 @@ function resolveConferenceEditId(
   if (match?.id != null && match.id !== '') {
     return match.id as string | number
   }
-  return fallback as string | number
+  if (filterConference != null && filterConference !== '') {
+    return filterConference as string | number
+  }
+  const fallbackId = defaultSelection(
+    (conferences ?? []) as unknown as ConferenceRow[]
+  )?.conference
+  const fallbackRow = conferences?.find(
+    (c) => c.entityId === fallbackId || String(c.entityId) === String(fallbackId)
+  )
+  return (fallbackRow?.id as string | number | undefined) ?? fallbackId
 }
 
 const ConferenceEdit = () => {
