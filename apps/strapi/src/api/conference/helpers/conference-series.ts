@@ -69,6 +69,32 @@ export const pickCurrentInstance = <T extends ConferenceLike>(rows: readonly T[]
   return sorted.find((row) => !isFinalStatus(row.status)) ?? sorted[0] ?? null;
 };
 
+const OPEN_STATUSES = new Set(["Online Registration", "Kiosk Registration"]);
+
+/**
+ * Pick the best default conference when no conference_id or slug was supplied:
+ * newest conference with open registration, else newest non-final conference,
+ * else newest conference overall.
+ */
+export const pickDefaultConference = <T extends ConferenceLike>(rows: readonly T[]): T | null => {
+  const sorted = [...rows].sort(byYearDesc);
+  return (
+    sorted.find((row) => typeof row.status === "string" && OPEN_STATUSES.has(row.status)) ??
+    sorted.find((row) => !isFinalStatus(row.status)) ??
+    sorted[0] ??
+    null
+  );
+};
+
+export const slugifyConferenceName = (name: string): string => {
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug ? `/${slug}/` : "";
+};
+
 export const sameSeries = (a: ConferenceLike, b: ConferenceLike): boolean => {
   const key = seriesKeyOf(a);
   return key !== "" && key === seriesKeyOf(b);
