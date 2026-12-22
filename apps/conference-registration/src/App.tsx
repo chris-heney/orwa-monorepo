@@ -18,7 +18,7 @@ import { isRegistrationOpen } from "./helpers/isRegistrationOpen";
 
 function App() {
   const { viewingEntries, isTestMode } = useUserContext();
-  const conferenceId = useConferenceId() ?? "2";
+  const conferenceId = useConferenceId() ?? "";
   const registrationSource = useRegistrationSource();
   const { isLoading, ConferenceOptions } = useRegistrationOptions();
 

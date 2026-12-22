@@ -23,5 +23,4 @@ const render = () =>
 void resolveConferenceInUrl({
   endpoint: import.meta.env.VITE_API_ENDPOINT,
   apiKey: import.meta.env.VITE_API_KEY,
-  defaultId: "2",
 }).finally(render);

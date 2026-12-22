@@ -59,7 +59,7 @@ const StepNavigation = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const registrationSource = useRegistrationSource();
   const priceTier = usePriceTier();
-  const conferenceId = useConferenceId() ?? "2";
+  const conferenceId = useConferenceId() ?? "";
   const { getValues, trigger, getFieldState, formState } = useFormContext();
   // Subscribe so formState.errors stays current after await trigger().
   const { errors } = formState;

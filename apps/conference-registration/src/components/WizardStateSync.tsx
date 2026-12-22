@@ -29,7 +29,7 @@ const SAVE_DEBOUNCE_MS = 250;
  * Restores step index once active steps settle after registration type rehydration.
  */
 const WizardStateSync = () => {
-  const conferenceId = useConferenceId() ?? "2";
+  const conferenceId = useConferenceId() ?? "";
   const source = useRegistrationSource() || "online";
   const { steps, stepIndex, setStepIndex } = useStepContext();
   const { watch, getValues } = useFormContext();
