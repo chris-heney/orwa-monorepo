@@ -44,15 +44,16 @@ export const resolveConferenceInUrl = async ({
 }: {
   endpoint: string;
   apiKey: string;
-  defaultId: string;
+  defaultId?: string;
   location?: Pick<Location, "search" | "pathname" | "hash">;
   history?: Pick<History, "replaceState" | "state">;
   fetchImpl?: typeof fetch;
 }): Promise<ResolvedConference | null> => {
   const requested = new URLSearchParams(location.search).get("conference_id") ?? defaultId;
+  const query = requested ? `conference_id=${encodeURIComponent(requested)}&` : "";
   try {
     const response = await fetchImpl(
-      `${endpoint}/conferences/resolve?conference_id=${encodeURIComponent(requested)}&fields[0]=year&fields[1]=start_date&fields[2]=slug`,
+      `${endpoint}/conferences/resolve?${query}fields[0]=year&fields[1]=start_date&fields[2]=slug`,
       { headers: { Authorization: `Bearer ${apiKey}` } }
     );
     if (!response.ok) return null;
