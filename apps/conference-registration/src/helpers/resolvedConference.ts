@@ -38,6 +38,7 @@ export const resolveConferenceInUrl = async ({
   endpoint,
   apiKey,
   defaultId,
+  defaultSlug,
   location = window.location,
   history = window.history,
   fetchImpl = fetch,
@@ -45,12 +46,21 @@ export const resolveConferenceInUrl = async ({
   endpoint: string;
   apiKey: string;
   defaultId?: string;
+  /** Series slug used when the URL carries no conference_id (bare app URL). */
+  defaultSlug?: string;
   location?: Pick<Location, "search" | "pathname" | "hash">;
   history?: Pick<History, "replaceState" | "state">;
   fetchImpl?: typeof fetch;
 }): Promise<ResolvedConference | null> => {
-  const requested = new URLSearchParams(location.search).get("conference_id") ?? defaultId;
-  const query = requested ? `conference_id=${encodeURIComponent(requested)}&` : "";
+  const urlId = new URLSearchParams(location.search).get("conference_id");
+  const requested = urlId ?? defaultId;
+  const query = urlId
+    ? `conference_id=${encodeURIComponent(urlId)}&`
+    : requested
+      ? `conference_id=${encodeURIComponent(requested)}&`
+      : defaultSlug
+        ? `slug=${encodeURIComponent(defaultSlug)}&`
+        : "";
   try {
     const response = await fetchImpl(
       `${endpoint}/conferences/resolve?${query}fields[0]=year&fields[1]=start_date&fields[2]=slug`,
