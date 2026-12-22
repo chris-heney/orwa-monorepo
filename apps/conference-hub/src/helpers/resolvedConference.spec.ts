@@ -42,6 +42,14 @@ describe("resolveConferenceInUrl", () => {
     expect(conferenceYear()).toBe(2026); // pre-migration rows: year from start_date
   });
 
+  it("resolves by default series slug when the link has no id and no default id", async () => {
+    const { location, history } = harness("");
+    const fetchImpl = respond({ data: { id: 29, year: 2027, slug: "/fall-conference/" } });
+    await resolveConferenceInUrl({ endpoint: "https://x/api", apiKey: "k", defaultSlug: "/fall-conference/", location, history, fetchImpl });
+    expect((fetchImpl as any).mock.calls[0][0]).toContain("slug=%2Ffall-conference%2F");
+    expect(history.replaceState).toHaveBeenCalledWith(null, "", "/conference-hub/?conference_id=29");
+  });
+
   it("falls back to the URL as given when Strapi is unreachable", async () => {
     const { location, history } = harness("?conference_id=3");
     const fetchImpl = vi.fn(async () => { throw new Error("offline"); }) as unknown as typeof fetch;

@@ -9,6 +9,7 @@ import { resolveConferenceInUrl } from './helpers/resolvedConference'
 void resolveConferenceInUrl({
   endpoint: import.meta.env.VITE_API_ENDPOINT,
   apiKey: import.meta.env.VITE_API_KEY,
+  defaultSlug: '/fall-conference/',
 }).finally(async () => {
   const { default: App } = await import('./App')
   ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
