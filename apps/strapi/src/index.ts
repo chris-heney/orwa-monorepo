@@ -226,6 +226,36 @@ export const configureConferenceResolvePermissions = async (strapi) => {
   }
 };
 
+/**
+ * `POST /conferences/fork` is a custom route, so it ships with no grants.
+ * Grant it like Grant Manager's PDF regeneration: Admin, plus every
+ * non-public role whose module list includes the conference module (the
+ * roles that can already create conferences in Member Manager). Never
+ * public/authenticated, and never API tokens — the controller also requires
+ * a logged-in user, so a public form's VITE_API_KEY cannot fork either.
+ */
+export const CONFERENCE_FORK_ACTIONS = ['api::conference.conference.fork'];
+
+export const configureConferenceForkPermissions = async (strapi) => {
+  try {
+    await ensureRolePermissions(strapi, { type: 'admin' }, CONFERENCE_FORK_ACTIONS);
+
+    const roles = await strapi.db
+      .query('plugin::users-permissions.role')
+      .findMany({ select: ['id', 'type', 'modules'] });
+    for (const role of roles || []) {
+      if (['public', 'authenticated'].includes(role.type)) continue;
+      const modules = Array.isArray(role.modules) ? role.modules : [];
+      if (!modules.includes('conference')) continue;
+      await ensureRolePermissions(strapi, { id: role.id }, CONFERENCE_FORK_ACTIONS);
+    }
+  } catch (error) {
+    strapi.log.warn(
+      `Unable to configure conference fork permissions: ${error.message}`,
+    );
+  }
+};
+
 const seedAwardTypeCatalog = async (strapi) => {
   try {
     const { seedAwardTypes } = require('./api/award-type/seed');
@@ -584,6 +614,7 @@ export default {
     await configureScholarshipAwardPermissions(strapi);
     await configureAwardTypeApiTokenFind(strapi);
     await configureConferenceResolvePermissions(strapi);
+    await configureConferenceForkPermissions(strapi);
     await seedAwardTypeCatalog(strapi);
     await seedOrwefFormEmails(strapi);
     await seedDefaultRoleModules(strapi);

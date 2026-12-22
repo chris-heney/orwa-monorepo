@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  CONFERENCE_FORK_ACTIONS,
   CONTESTANT_LIFECYCLE_ACTIONS,
   CONTESTANT_LIFECYCLE_ROLE_GRANTS,
   NAYLOR_EXPORT_ACTIONS,
   NAYLOR_EXPORT_ROLE_GRANTS,
+  configureConferenceForkPermissions,
   configureContestantLifecyclePermissions,
   configureNaylorExportPermissions,
 } from "./index";
@@ -142,6 +144,73 @@ describe("Naylor export bootstrap permissions", () => {
     strapi.roleFindOne.mockRejectedValue(new Error("db offline"));
 
     await expect(configureNaylorExportPermissions(strapi)).resolves.toBeUndefined();
+    expect(strapi.log.warn).toHaveBeenCalledOnce();
+  });
+});
+
+/**
+ * POST /api/conferences/fork is a custom route, so it 403s for every user
+ * until bootstrap grants it. The uid must match the route's handler
+ * (`conference.fork`), and the grant must reach Admin + conference-module
+ * roles only — never public/authenticated (any logged-in public user could
+ * otherwise mint conferences) and never API tokens.
+ */
+describe("conference fork bootstrap permissions", () => {
+  const forkFakeStrapi = (roles: unknown[]) => {
+    const roleFindOne = vi.fn(async ({ where }: any) => ({
+      id: where.id ?? 13,
+      ...where,
+    }));
+    const permissionCreate = vi.fn(async () => ({}));
+
+    return {
+      log: { warn: vi.fn() },
+      db: {
+        query: (uid: string) =>
+          uid === "plugin::users-permissions.role"
+            ? { findOne: roleFindOne, findMany: async () => roles }
+            : { findMany: async () => [], create: permissionCreate },
+      },
+      roleFindOne,
+      permissionCreate,
+    };
+  };
+
+  it("grants the fork route's handler action", () => {
+    expect(CONFERENCE_FORK_ACTIONS).toEqual([
+      "api::conference.conference.fork",
+    ]);
+  });
+
+  it("grants Admin and conference-module roles, never public or authenticated", async () => {
+    const strapi = forkFakeStrapi([
+      { id: 9, type: "authenticated", modules: ["conference"] },
+      { id: 10, type: "public", modules: ["conference"] },
+      { id: 12, type: "staff", modules: ["memberships"] },
+      { id: 28, type: "conference_manager", modules: ["conference"] },
+    ]);
+
+    await configureConferenceForkPermissions(strapi as any);
+
+    const lookedUp = strapi.roleFindOne.mock.calls.map(
+      ([{ where }]: any[]) => where
+    );
+    expect(lookedUp).toEqual([{ type: "admin" }, { id: 28 }]);
+    expect(
+      strapi.permissionCreate.mock.calls.map(([{ data }]: any[]) => data)
+    ).toEqual([
+      { action: "api::conference.conference.fork", role: 13 },
+      { action: "api::conference.conference.fork", role: 28 },
+    ]);
+  });
+
+  it("warns instead of throwing when the role lookup fails", async () => {
+    const strapi = forkFakeStrapi([]);
+    strapi.roleFindOne.mockRejectedValue(new Error("db offline"));
+
+    await expect(
+      configureConferenceForkPermissions(strapi as any)
+    ).resolves.toBeUndefined();
     expect(strapi.log.warn).toHaveBeenCalledOnce();
   });
 });
