@@ -18,6 +18,9 @@ import {
 import { reconcileSelection } from "../helpers/conferenceYears";
 import type { ContestantStatusFilter } from "../helpers/listQueryFilters";
 
+/** Filter keys that pick one conference's extra (`filters[items][item]`) or ticket. */
+const PER_CONFERENCE_FILTER_KEYS = ["items][item", "conference_ticket"];
+
 /**
  * Keeps a tab's user filter values and the module-wide conference / year
  * selection (RaStore `conference.selection`) in step. Rendered around every
@@ -61,6 +64,8 @@ const ConferenceListSync = ({ children }: { children?: ReactNode }) => {
   // selection / view change elsewhere) ⇒ the selection is authoritative.
   const lastFilters = useRef<Record<string, any> | null | undefined>(null);
 
+  const lastConference = useRef<number | null>(null);
+
   // Every tab lands on its list, never on a half-filled "Add …" form.
   useEffect(() => {
     setIsCreating(false);
@@ -93,8 +98,17 @@ const ConferenceListSync = ({ children }: { children?: ReactNode }) => {
       setStoredSelection(selection);
     }
 
+    // Extras and tickets belong to one conference, so one picked as a filter
+    // matches nothing once the conference changes.
+    const conferenceChanged =
+      lastConference.current != null && lastConference.current !== effective.conference;
+    lastConference.current = effective.conference;
+    const otherFilters = Object.fromEntries(
+      Object.entries(filterValues).filter(([key]) => !PER_CONFERENCE_FILTER_KEYS.includes(key))
+    );
+
     const target = applySelectionToFilters(
-      filterValues,
+      conferenceChanged ? otherFilters : filterValues,
       effective,
       tabKey,
       listResource,

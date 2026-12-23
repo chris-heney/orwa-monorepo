@@ -100,10 +100,10 @@ export const useConferenceContext = (): IConferenceContextProvider => {
   );
 
   return useMemo<IConferenceContextProvider>(() => {
-    const shaped = ensureConferenceInFilters(
-      { conference: selection.conference, year: selection.year },
-      selectedTab
-    );
+    const shaped = ensureConferenceInFilters({
+      conference: selection.conference,
+      year: selection.year,
+    });
     if (YEARLESS_TABS.has(selectedTab)) delete shaped.year;
     return {
       selectedTab,
@@ -159,7 +159,7 @@ const ConferenceContextProvider = ({ children }: PropsWithChildren) => {
   const { data: registrationAddons, isLoading: addonsLoading } = useGetList(
     "registration-addons",
     {
-      meta: { populate: ["conferences"], raw: true },
+      meta: { populate: ["conference"], raw: true },
       pagination: { page: 1, perPage: 1000 },
     }
   );

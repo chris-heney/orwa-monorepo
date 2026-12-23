@@ -6,7 +6,7 @@ export default interface IConferenceTicket extends RaRecord {
   id: number | Identifier
   name: string
   description: string
-  conferences: number[] | IConference[]
+  conference: number | IConference | null
   price_online: number
   price_event: number
   includes: number[] | IConferenceExtra[]

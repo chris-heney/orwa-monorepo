@@ -23,8 +23,8 @@ export interface IConferenceContextProvider {
     isCreating: boolean
     setIsCreating: React.Dispatch<React.SetStateAction<boolean>>
     /**
-     * Selected conference / year in the active tab's filter shape
-     * (`conference` or `conferences: [id]`) — form defaults read it.
+     * Selected conference / year as the active tab filters by it — form
+     * defaults read it.
      */
     currentFilter: Record<string, any>
 }

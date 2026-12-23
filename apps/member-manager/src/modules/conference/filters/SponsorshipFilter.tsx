@@ -34,7 +34,7 @@ const SponsorshipFilter: React.FC<SponsorshipFilterProps> = ({
   const { setFilters } = useListFilterContext();
 
   useEffect(() => {
-    const next = ensureConferenceInFilters(filterValues, "sponsorships");
+    const next = ensureConferenceInFilters(filterValues);
     // Always normalize plural→singular; a stale `conferences` key 400s Strapi.
     if (
       next.conference !== filterValues?.conference ||
@@ -50,7 +50,7 @@ const SponsorshipFilter: React.FC<SponsorshipFilterProps> = ({
   const conferenceToggleFilter = (val: any, filters: any) => {
     const conferenceId = Number(val?.conference);
     if (conferenceId == null || Number.isNaN(conferenceId)) {
-      return ensureConferenceInFilters(filters, "sponsorships");
+      return ensureConferenceInFilters(filters);
     }
     if (sameConferenceId(getPrimaryConferenceId(filters), conferenceId)) {
       return filters;

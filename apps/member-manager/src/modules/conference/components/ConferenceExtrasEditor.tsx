@@ -78,8 +78,8 @@ const ConferenceExtrasEditor = ({
       sort: { field: "order", order: "ASC" },
       meta: { raw: true },
       filter: extrasEnabled
-        ? { conferences: [conferenceId] }
-        : { conferences: [0] },
+        ? { conference: conferenceId }
+        : { conference: 0 },
     },
     { enabled: extrasEnabled }
   );

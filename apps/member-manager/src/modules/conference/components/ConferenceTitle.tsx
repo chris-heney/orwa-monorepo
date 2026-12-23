@@ -72,9 +72,8 @@ const statusSuffix = (row: ConferenceRow) =>
 
 /**
  * Bar title for the Conference Manager: `2026 ▾  FALL CONFERENCE [ARCHIVED] ▾`
- * (the framework appends " : <tab label>"). The year menu lists the selected
- * event's years; the name menu lists every event, at the selected year when it
- * has one. Both select one conference row; every tab follows the store.
+ * (the framework appends " : <tab label>"). The year menu lists every
+ * year; the name menu lists the events held in the selected year. Both select one conference row; every tab follows the store.
  */
 const ConferenceTitle = () => {
   const { conferences } = useConferenceContext();
@@ -93,12 +92,11 @@ const ConferenceTitle = () => {
   const years = yearOptions(conferences, row).map((option) => ({
     id: rowId(option.row) as number,
     primary: String(option.year),
-    secondary: isFinalStatus(option.row.status) ? String(option.row.status) : undefined,
   }));
   const events = eventOptions(conferences, year).map((option) => ({
     id: rowId(option) as number,
     primary: String(option.name ?? ""),
-    secondary: rowYear(option) !== year ? `latest: ${rowYear(option)}` : undefined,
+    secondary: isFinalStatus(option.status) ? String(option.status) : undefined,
   }));
 
   return (

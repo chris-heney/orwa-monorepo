@@ -36,6 +36,7 @@ import VendorAttendeeExportButton from "./components/VendorAttendeeExportButton"
 import { conferencePanel } from "./components/conferencePanel";
 import { inlineAddAction } from "./components/ConferenceAddAction";
 import { addConferenceAction } from "./components/AddConferenceDialog";
+import { previewRegistrationAction } from "./components/PreviewRegistration";
 import { conferenceExportAction } from "./components/ConferenceExportAction";
 import { scheduleBarActions } from "../Schedule/scheduleActions";
 import {
@@ -124,6 +125,7 @@ const tabs: TabManifest[] = [
     label: "Tools",
     icon: BuildCircleIcon,
     list: scopeOnlyList("tools"),
+    actions: [addConferenceAction],
     panel: conferencePanel(() => import("./components/ConferenceTools")),
   },
   {
@@ -131,6 +133,7 @@ const tabs: TabManifest[] = [
     label: "Summary",
     icon: DashboardIcon,
     list: scopeOnlyList("summary"),
+    actions: [addConferenceAction],
     panel: conferencePanel(() => import("./components/ConferenceSummary")),
   },
   {
@@ -333,7 +336,7 @@ export const conferenceModule: ModuleManifest = {
         defaultTab: "summary",
         tabs,
       },
-      actions: [addConferenceAction],
+      actions: [previewRegistrationAction],
     },
   ],
 };

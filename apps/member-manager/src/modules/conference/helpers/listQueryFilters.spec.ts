@@ -12,14 +12,12 @@ import { ensureConferenceInFilters } from "./mergeConferenceAcrossTabFilters";
 describe("ensureConferenceInFilters", () => {
   it("rewrites stale conferences[] to conference for sponsorships", () => {
     expect(
-      ensureConferenceInFilters({ conferences: [1], year: 2026 }, "sponsorships")
+      ensureConferenceInFilters({ conferences: [1], year: 2026 })
     ).toEqual({ conference: 1, year: 2026 });
   });
 
-  it("rewrites conference to conferences[] for tickets", () => {
-    expect(
-      ensureConferenceInFilters({ conference: 1 }, "tickets")
-    ).toEqual({ conferences: [1] });
+  it("falls back to the default conference", () => {
+    expect(ensureConferenceInFilters({})).toEqual({ conference: 1 });
   });
 });
 
@@ -28,28 +26,25 @@ describe("normalizeFiltersForListQuery", () => {
     expect(
       normalizeFiltersForListQuery(
         "conference-sponsorships",
-        { conferences: [1], year: 2026 },
-        "sponsorships"
+        { conferences: [1], year: 2026 }
       )
     ).toEqual({ conference: 1 });
   });
 
-  it("keeps conferences[] for tickets", () => {
+  it("asks for one conference and no year for tickets", () => {
     expect(
       normalizeFiltersForListQuery(
         "conference-tickets",
-        { conference: 1, year: 2026 },
-        "tickets"
+        { conference: 1, year: 2026 }
       )
-    ).toEqual({ conferences: [1] });
+    ).toEqual({ conference: 1 });
   });
 
   it("defaults conference contestants to the active view", () => {
     expect(
       normalizeFiltersForListQuery(
         "conference-contestants",
-        { conference: 3, year: 2026 },
-        "contestants"
+        { conference: 3, year: 2026 }
       )
     ).toEqual({ conference: 3, year: 2026, status: "active" });
   });
@@ -58,8 +53,7 @@ describe("normalizeFiltersForListQuery", () => {
     expect(
       normalizeFiltersForListQuery(
         "conference-contestants",
-        { conference: 3, year: 2026, status: "cancelled" },
-        "contestants"
+        { conference: 3, year: 2026, status: "cancelled" }
       )
     ).toEqual({ conference: 3, year: 2026, status: "cancelled" });
   });
@@ -71,7 +65,7 @@ describe("normalizeFiltersForListQuery", () => {
     const chosen = { conference: 3, year: 2026, status: "all" };
 
     expect(
-      normalizeFiltersForListQuery("conference-contestants", chosen, "contestants")
+      normalizeFiltersForListQuery("conference-contestants", chosen)
     ).toEqual(chosen);
   });
 
@@ -82,8 +76,7 @@ describe("normalizeFiltersForListQuery", () => {
         {
           conference: 3,
           $or: [{ status: { $eq: "active" } }, { status: { $null: true } }],
-        },
-        "contestants"
+        }
       )
     ).toEqual({ conference: 3, status: "active" });
   });
@@ -94,8 +87,7 @@ describe("contestant status view control", () => {
   // seeded into react-admin `filterValues`.
   const listDefaults = normalizeFiltersForListQuery(
     "conference-contestants",
-    { conference: 3, year: 2026 },
-    "contestants"
+    { conference: 3, year: 2026 }
   );
 
   it("reports the default list filters as the active view", () => {
@@ -139,8 +131,7 @@ describe("contestant status view control", () => {
       const chosen = applyContestantStatusFilter(listDefaults, status);
       const roundTripped = normalizeFiltersForListQuery(
         "conference-contestants",
-        chosen,
-        "contestants"
+        chosen
       );
 
       expect(roundTripped).toEqual(chosen);

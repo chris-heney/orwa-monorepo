@@ -2,12 +2,10 @@ import React from "react";
 import { Alert, Box, Card, Divider, Grid, Typography } from "@mui/material";
 import { useWatch } from "react-hook-form";
 import {
-  AutocompleteArrayInput,
   BooleanInput,
   useRecordContext,
   DateInput,
   NumberInput,
-  ReferenceInput,
   SelectInput,
   TextInput,
 } from "react-admin";
@@ -325,39 +323,6 @@ const ConferenceFormFields = () => {
           </Grid>
         </Card>
 
-        {/* Conference Extras */}
-        <Card sx={formSectionCardSx}>
-          <Typography variant="h5">Conference Extras</Typography>
-          <Typography variant="body1">
-            Please Select the Conference Extras Below.
-          </Typography>
-          <Divider />
-          <ReferenceInput
-            source="conference_extras"
-            reference="conference-extras"
-            fullWidth
-            perPage={1000}
-          >
-            <AutocompleteArrayInput optionText={"name"} />
-          </ReferenceInput>
-        </Card>
-
-        {/* Conference Tickets */}
-        <Card sx={formSectionCardSx}>
-          <Typography variant="h5">Conference Tickets</Typography>
-          <Typography variant="body1">
-            Please Select the Conference Tickets Below.
-          </Typography>
-          <Divider />
-          <ReferenceInput
-            source="conference_tickets"
-            reference="conference-tickets"
-            fullWidth
-            perPage={1000}
-          >
-            <AutocompleteArrayInput optionText={"name"} />
-          </ReferenceInput>
-        </Card>
 
         <Card sx={formSectionCardSx}>
           <Typography variant="h5">Settings</Typography>

@@ -50,8 +50,8 @@ const MetaComponent = ({
         raw: true,
       },
       filter: extrasListEnabled
-        ? { conferences: [filterConferenceId] }
-        : { conferences: [0] },
+        ? { conference: filterConferenceId }
+        : { conference: 0 },
     },
     { enabled: extrasListEnabled }
   );

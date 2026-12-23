@@ -68,13 +68,26 @@ describe("defaultSelection", () => {
 });
 
 describe("pickers", () => {
-  it("lists each event once, showing its row for the selected year when it has one", () => {
-    expect(eventOptions(rows, 2025).map((option) => option.entityId)).toEqual([18, 2, 22]);
+  it("lists only the events held in the selected year", () => {
+    expect(eventOptions(rows, 2025).map((option) => option.entityId)).toEqual([18, 22]);
     expect(eventOptions(rows, 2026).map((option) => option.entityId)).toEqual([1, 2, 3]);
   });
 
-  it("lists the selected event's years newest first", () => {
-    expect(yearOptions(rows, rows[0]).map((option) => option.year)).toEqual([2026, 2025, 2024]);
+  it("lists every year newest first, keeping the selected event where it has that year", () => {
+    expect(yearOptions(rows, rows[3]).map(({ year, row: r }) => [year, r.entityId])).toEqual([
+      [2026, 3],
+      [2025, 22],
+      [2024, 17],
+    ]);
+  });
+
+  it("offers a new year even when the selected event does not have it yet", () => {
+    const withNew = [...rows, { ...row(28, "Annual Conference", "/annual-meeting/", 2027, "Coming Soon"), start_date: null }];
+    expect(yearOptions(withNew, rows[3])[0]).toMatchObject({ year: 2027, row: { entityId: 28 } });
+    expect(eventOptions(withNew, 2027).map((option) => option.entityId)).toEqual([28]);
+  });
+
+  it("finds a cancelled year's row", () => {
     expect(rowForYear(rows, rows[3], 2025)?.status).toBe("Cancelled");
   });
 });

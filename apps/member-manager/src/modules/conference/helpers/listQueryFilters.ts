@@ -1,7 +1,4 @@
-import {
-  ensureConferenceInFilters,
-  MULTI_CONFERENCE_TABS,
-} from "./mergeConferenceAcrossTabFilters";
+import { ensureConferenceInFilters } from "./mergeConferenceAcrossTabFilters";
 
 /**
  * Strapi list queries for these resources must not include `year` (no such field;
@@ -13,13 +10,6 @@ export const RESOURCES_OMIT_YEAR_FROM_LIST_QUERY = new Set<string>([
   "conference-extras",
   "registration-addons",
   "conference-sponsorships",
-]);
-
-/** Resources whose Strapi relation field is plural `conferences` (many-to-many). */
-export const RESOURCES_MULTI_CONFERENCE_RELATION = new Set<string>([
-  "conference-tickets",
-  "conference-extras",
-  "registration-addons",
 ]);
 
 export function omitYearForListQuery(
@@ -246,26 +236,12 @@ export function contestantChoicesFilter(
   };
 }
 
-/**
- * Normalize conference filter shape for a Strapi list query.
- * Singular-relation resources reject `filters[conferences]` (400 Invalid key).
- * Multi-relation resources expect `conferences: [id]`.
- */
+/** Shape a tab's filters for its Strapi list query: one `conference`, `year` only where the resource has it. */
 export function normalizeFiltersForListQuery(
   resource: string,
-  filters: Record<string, any> | undefined | null,
-  tab?: string
+  filters: Record<string, any> | undefined | null
 ): Record<string, any> {
-  const useMulti =
-    RESOURCES_MULTI_CONFERENCE_RELATION.has(resource) ||
-    (tab != null && MULTI_CONFERENCE_TABS.has(tab));
-
-  const shaped = ensureConferenceInFilters(
-    filters,
-    useMulti ? tab ?? "tickets" : tab ?? "sponsorships"
-  );
-
-  const normalized = omitYearForListQuery(resource, shaped);
+  const normalized = omitYearForListQuery(resource, ensureConferenceInFilters(filters));
 
   // Contestant lists always carry an explicit view sentinel, defaulting to
   // active. Keeping it here is what lets the choice survive being written back

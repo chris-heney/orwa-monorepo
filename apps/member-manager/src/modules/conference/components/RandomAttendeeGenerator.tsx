@@ -35,7 +35,7 @@ const RandomAttendeeGenerator = () => {
         const { data } = await dataProvider.getList("conference-tickets", {
           pagination: { page: 1, perPage: 100 },
           sort: { field: "name", order: "ASC" },
-          filter: filterValues?.conference ? { conferences: filterValues?.conference } : {},
+          filter: filterValues?.conference ? { conference: filterValues?.conference } : {},
           meta: {
             populate: true,
             raw: true,
@@ -120,7 +120,7 @@ const RandomAttendeeGenerator = () => {
         >
           {ticketOptions?.map((ticket) => (
             <MenuItem key={ticket.id} value={ticket.id}>
-                {ticket.name} {!filterValues?.id ? `(${ticket.conferences.map((conference) => (conference as any).name).join(", ")})` : ""}
+                {ticket.name} {!filterValues?.id ? `(${(ticket.conference as any)?.name ?? ""})` : ""}
             </MenuItem>
           ))}
         </Select>

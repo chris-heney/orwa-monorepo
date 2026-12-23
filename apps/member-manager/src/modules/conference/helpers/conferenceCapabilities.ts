@@ -33,31 +33,23 @@ export const conferenceRefId = (ref: ConferenceRef): number | undefined => {
   return toNumber(ref.entityId) ?? toNumber(ref.id);
 };
 
-type WithConferences = {
-  name?: string | null;
-  context?: string | null;
-  conferences?: ConferenceRef[] | null;
-};
+type CatalogRow = { name?: string | null; context?: string | null; conference?: ConferenceRef };
 
 export const buildConferenceCapabilities = (
-  tickets: ReadonlyArray<WithConferences> | null | undefined,
-  registrationAddons: ReadonlyArray<WithConferences> | null | undefined
+  tickets: ReadonlyArray<CatalogRow> | null | undefined,
+  registrationAddons: ReadonlyArray<CatalogRow> | null | undefined
 ): ConferenceCapabilities => {
-  const ticketsByConference = new Map<number, WithConferences[]>();
+  const ticketsByConference = new Map<number, CatalogRow[]>();
   for (const ticket of tickets ?? []) {
-    for (const ref of ticket.conferences ?? []) {
-      const id = conferenceRefId(ref);
-      if (id == null) continue;
-      ticketsByConference.set(id, [...(ticketsByConference.get(id) ?? []), ticket]);
-    }
+    const id = conferenceRefId(ticket.conference);
+    if (id == null) continue;
+    ticketsByConference.set(id, [...(ticketsByConference.get(id) ?? []), ticket]);
   }
   const tasteTest = new Set<number>();
   for (const addon of registrationAddons ?? []) {
     if (!/^contestants?$/i.test(String(addon.context ?? ""))) continue;
-    for (const ref of addon.conferences ?? []) {
-      const id = conferenceRefId(ref);
-      if (id != null) tasteTest.add(id);
-    }
+    const id = conferenceRefId(addon.conference);
+    if (id != null) tasteTest.add(id);
   }
   const ids = new Set<number>([...ticketsByConference.keys(), ...tasteTest]);
   const out: ConferenceCapabilities = {};

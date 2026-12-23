@@ -62,7 +62,7 @@ const row = {
   name: "Attendee",
   price_online: 150,
   price_event: 200,
-  conferences: [3],
+  conference: 3,
   includes: null,
   excludes: null,
 };
@@ -78,7 +78,7 @@ const Grid = () => {
           <DatagridExpandEdit
             id={id}
             resource="conference-tickets"
-            arrayFields={["conferences", "includes", "excludes"]}
+            arrayFields={["includes", "excludes"]}
           >
             <TextInput source="name" />
             <NumberInput source="price_online" />
@@ -167,7 +167,7 @@ describe("DatagridExpandEdit", () => {
       name: "Attendee",
       price_online: 150,
       price_event: 200,
-      conferences: [3],
+      conference: 3,
       includes: [],
       excludes: [],
     });

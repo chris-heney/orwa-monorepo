@@ -8,15 +8,14 @@ import CustomFormHeader from "../../_components/CustomFormHeader";
 import { Box, Card } from "@mui/material";
 import { normalizeRecordArrays } from "../helpers/normalizeRecordArrays";
 
-// Strapi 5 can return `null`/`undefined` for the `included`/`excluded`/
-// `conferences` manyToMany relations when they have no linked entries
+// Strapi 5 can return `null`/`undefined` for the `included`/`excluded`
+// manyToMany relations when they have no linked entries
 // instead of `[]`. Normalize before handing the record to the form so
 // `ReferenceArrayInput` always sees an array (see normalizeRecordArrays).
 const NormalizedExtraForm = () => {
   const record = useRecordContext();
 
   const normalized = normalizeRecordArrays(record, [
-    "conferences",
     "included",
     "excluded",
   ]);

@@ -7,7 +7,6 @@ import {
   AttendeesFilter,
   ContestantsFilter,
   DefaultFilter,
-  MultiConferenceFilter,
 } from "./filters";
 import RegistrationFilter from "./filters/RegistrationFilter";
 import BoothFilter from "./filters/BoothFilters";
@@ -59,25 +58,6 @@ const ConferenceFilters = () => {
       case "booths":
         return (
           <BoothFilter
-            filterValues={filterValues}
-            conferences={conferences}
-            selectedTab={selectedTab}
-          />
-        );
-      case "tickets":
-      case "extras":
-      case "addons":
-        return (
-          <MultiConferenceFilter
-            filterValues={filterValues}
-            conferences={conferences}
-            selectedTab={selectedTab}
-          />
-        );
-      case "sponsorships":
-        // Same event + year picker as every tab (sponsorships are per year now).
-        return (
-          <DefaultFilter
             filterValues={filterValues}
             conferences={conferences}
             selectedTab={selectedTab}

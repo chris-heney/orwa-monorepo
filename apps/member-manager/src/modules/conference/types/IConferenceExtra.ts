@@ -6,7 +6,7 @@ export default interface IConferenceExtra {
   description: string
   price_online: number
   price_event: number
-  conferences: number[] | IConference[]
+  conference: number | IConference | null
   included: number[] | IConferenceTicket[]
   excluded: number[] | IConferenceTicket[]
 }

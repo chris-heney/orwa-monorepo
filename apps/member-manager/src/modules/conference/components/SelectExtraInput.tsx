@@ -29,7 +29,7 @@ const ExtraSelectInput: React.FC<SelectInputProps> = ({
     meta: {
       raw: true
     },
-    filter: { conferences: [conference] }
+    filter: { conference }
   })
 
   const handleChange = (event: SelectChangeEvent<string>) => {

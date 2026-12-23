@@ -22,13 +22,14 @@ import HelpIcon from "@mui/icons-material/Help";
 import FileUploadField from "../../_components/FileUploadField";
 import { RichTextInput } from "ra-input-rich-text";
 import { useWatch } from "react-hook-form";
+import ConferencePickerInput from "../components/ConferencePickerInput";
 import SelectionOptionsInput from "./SelectionOptionsInput";
 
 const ConferenceExtraForm = () => {
 
   const [showExtrasHelp, setShowExtrasHelp] = useState(false);
 
-  const conferences = useWatch({ name: "conferences" });
+  const conference = useWatch({ name: "conference" });
   const quantitySelection = useWatch({ name: "quantity_selection" });
   const requiresSelection = useWatch({ name: "requires_selection" });
   const selectionName = useWatch({ name: "selection_name" });
@@ -36,9 +37,8 @@ const ConferenceExtraForm = () => {
   // Stabilize the filter object identity so nested ReferenceArrayInputs
   // don't refetch/re-render on every keystroke elsewhere in the form.
   const ticketsFilter = useMemo(
-    () => ({ conferences }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [JSON.stringify(conferences)]
+    () => (conference ? { conference } : {}),
+    [conference]
   );
 
   return (
@@ -67,20 +67,7 @@ const ConferenceExtraForm = () => {
               />
             </Grid>
             <Grid item xs={12} md={9}>
-              <ReferenceArrayInput
-                reference="conferences"
-                source="conferences"
-                label="Price at Event"
-                fullWidth
-                helperText={false}
-              >
-                <AutocompleteArrayInput
-                  optionText="name"
-                  fullWidth
-                  helperText={false}
-                  validate={required("Price at event is required")}
-                />
-              </ReferenceArrayInput>
+              <ConferencePickerInput />
             </Grid>
             <Grid item xs={12} md={3}>
               <NumberInput

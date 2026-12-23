@@ -22,8 +22,6 @@ interface BaseFilterProps {
   selectedTab: string;
   includeSearch?: boolean;
   includeYear?: boolean;
-  /** Kept for API compat; conference is always single-select (radio). */
-  multipleConferenceSelection?: boolean;
   /** Kept for API compat; conference never allows empty selection. */
   disableDeselect?: boolean;
   includeSavedQueries?: boolean;
@@ -39,13 +37,11 @@ const sameConferenceId = (a: unknown, b: unknown) => {
 const BaseFilter: React.FC<BaseFilterProps> = ({
   includeSearch = true,
   includeYear = true,
-  multipleConferenceSelection = false,
 }) => {
   const { selectedTab, conferences } = useConferenceContext();
   const { filterValues, setFilters } = useListFilterContext();
 
-  // One row per event per year: list each event once (its row for the
-  // selected year when it has one) and the selected event's own years.
+  // One row per event per year: pick the year, then one of that year's events.
   const selectedRow = findRow(conferences, getPrimaryConferenceId(filterValues));
   const selectedYear = rowYear(selectedRow);
   const events = eventOptions(conferences, selectedYear);
@@ -60,19 +56,12 @@ const BaseFilter: React.FC<BaseFilterProps> = ({
   // Conference is radio: never allow an empty selection in the list filter context.
   useEffect(() => {
     if (getPrimaryConferenceId(filterValues) != null) return;
-    const restored = ensureConferenceInFilters(
-      filterValues,
-      multipleConferenceSelection ? "tickets" : selectedTab
-    );
+    const restored = ensureConferenceInFilters(filterValues);
     setFilters(restored, filterValues, false);
-  }, [filterValues, selectedTab, multipleConferenceSelection, setFilters]);
+  }, [filterValues, setFilters]);
 
   const conferenceIsSelected = (val: any, filters: any) => {
     const current = getPrimaryConferenceId(filters);
-    if (multipleConferenceSelection) {
-      const id = typeof val === "object" ? val?.conferences?.[0] : val;
-      return sameConferenceId(current, id);
-    }
     const id =
       typeof val === "object" && val != null ? val.conference : val;
     return sameConferenceId(current, id);
@@ -80,29 +69,15 @@ const BaseFilter: React.FC<BaseFilterProps> = ({
 
   /** Radio: switch conference, never clear to none. X / re-click is a no-op. */
   const conferenceToggleFilter = (val: any, filters: any) => {
-    const conferenceId = multipleConferenceSelection
-      ? typeof val === "object"
-        ? Number(val?.conferences?.[0] ?? val)
-        : Number(val)
-      : typeof val === "object"
-        ? Number(val.conference)
-        : Number(val);
+    const conferenceId = Number(typeof val === "object" ? val?.conference : val);
 
-    if (conferenceId == null || Number.isNaN(conferenceId)) {
-      return ensureConferenceInFilters(
-        filters,
-        multipleConferenceSelection ? "tickets" : selectedTab
-      );
+    if (Number.isNaN(conferenceId)) {
+      return ensureConferenceInFilters(filters);
     }
 
     if (sameConferenceId(getPrimaryConferenceId(filters), conferenceId)) {
       // Already selected — keep it (blocks X / toggle-off).
       return filters;
-    }
-
-    if (multipleConferenceSelection) {
-      const { conference, ...rest } = filters;
-      return { ...rest, conferences: [conferenceId] };
     }
 
     const { conferences: _c, ...rest } = filters;
@@ -120,19 +95,42 @@ const BaseFilter: React.FC<BaseFilterProps> = ({
         />
       )}
 
+      {includeYear && years.length > 0 && (
+        <FilterList label="Year" icon={<CalendarTodayIcon />}>
+          {years.map(({ year, row }) => {
+            const rowConferenceId = getConferenceFilterId(row);
+            // Picking a year selects a conference row in it, on every tab
+            // (ConferenceListSync takes the year from the row; the catalog
+            // resources reject a `year` filter with a 400).
+            const value = { conference: rowConferenceId };
+            return (
+              <FilterListItem
+                key={`year-${year}`}
+                label={year.toString()}
+                value={value}
+                isSelected={conferenceIsSelected}
+                toggleFilter={conferenceToggleFilter}
+              />
+            );
+          })}
+        </FilterList>
+      )}
+
       <FilterList label="Conference" icon={<EventIcon />}>
         {events.map((conference: IConference & { entityId?: number }) => {
           const conferenceId = getConferenceFilterId(conference);
           if (conferenceId == null) return null;
 
-          const value = multipleConferenceSelection
-            ? { conferences: [conferenceId] }
-            : { conference: conferenceId };
+          const value = { conference: conferenceId };
 
           return (
             <FilterListItem
               key={`conference-${conferenceId}`}
-              label={conference.name}
+              label={
+                conference.status === "Cancelled"
+                  ? `${conference.name} · Cancelled`
+                  : conference.name
+              }
               value={value}
               isSelected={conferenceIsSelected}
               toggleFilter={conferenceToggleFilter}
@@ -140,31 +138,6 @@ const BaseFilter: React.FC<BaseFilterProps> = ({
           );
         })}
       </FilterList>
-
-      {includeYear && years.length > 0 && (
-        <FilterList label="Year" icon={<CalendarTodayIcon />}>
-          {years.map(({ year, row }) => {
-            const rowConferenceId = getConferenceFilterId(row);
-            // Picking a year selects that event's row for the year, on every
-            // tab (catalog and Edit tabs filter by conference, not year).
-            const value = multipleConferenceSelection
-              ? { conferences: [rowConferenceId], year }
-              : { conference: rowConferenceId, year };
-            return (
-              <FilterListItem
-                key={`year-${year}`}
-                label={row.status === "Cancelled" ? `${year} · Cancelled` : year.toString()}
-                value={value}
-                isSelected={conferenceIsSelected}
-                toggleFilter={(val: any, filters: any) => {
-                  const next = conferenceToggleFilter(val, filters);
-                  return next === filters ? filters : { ...next, year };
-                }}
-              />
-            );
-          })}
-        </FilterList>
-      )}
     </>
   );
 };

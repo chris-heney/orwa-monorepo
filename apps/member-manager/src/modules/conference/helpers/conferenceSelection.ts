@@ -114,8 +114,7 @@ export function filtersEqual(a: unknown, b: unknown): boolean {
 
 /**
  * Merge the selection into a tab's list filter values, keeping every other
- * key (search, ticket type, …) and normalising for the resource: singular
- * `conference` vs plural `conferences: [id]`, `year` dropped where Strapi
+ * key (search, ticket type, …) and normalising for the resource: `year` dropped where Strapi
  * rejects it, and the contestant `status` sentinel seeded from the persisted
  * Active/Cancelled/All view when the list carries none yet.
  */
@@ -139,7 +138,7 @@ export function applySelectionToFilters(
   ) {
     merged.status = contestantStatus;
   }
-  const next = normalizeFiltersForListQuery(resource, merged, tabKey);
+  const next = normalizeFiltersForListQuery(resource, merged);
   if (YEARLESS_TABS.has(tabKey)) delete next.year;
   return next;
 }

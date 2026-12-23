@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   AutocompleteArrayInput,
   ChipField,
@@ -15,6 +15,7 @@ import {
   useCreate,
   useNotify,
 } from "react-admin";
+import { useWatch } from "react-hook-form";
 import { DatagridConfigurable } from "@orwa/entity-id";
 import {
   Alert,
@@ -34,6 +35,8 @@ import { customDatagridStyle } from "../../../css";
 import { formResourceShellSx } from "../../../css/formLayout";
 import CustomPagination from "../../_components/CustomPagination";
 import SafeReferenceArrayField from "./SafeReferenceArrayField";
+import ConferencePickerInput from "./ConferencePickerInput";
+import SelectedConferenceField from "./SelectedConferenceField";
 import DatagridExpandEdit, {
   DatagridExpandProps,
 } from "./DatagridExpandEdit";
@@ -43,10 +46,8 @@ import DatagridExpandEdit, {
 const ConferenceTicketsForm = () => {
   const [showExtrasHelp, setShowExtrasHelp] = useState(false);
 
-  const { currentFilter } = useConferenceContext();
-  // Same shape as list filters: `conferences` for tickets tab (not top-level tabFilters)
-  const conferenceId =
-    currentFilter?.conferences?.[0] ?? currentFilter?.conference;
+  const conference = useWatch({ name: "conference" });
+  const extrasFilter = useMemo(() => (conference ? { conference } : {}), [conference]);
 
   return (
     <Grid container spacing={2}>
@@ -74,20 +75,7 @@ const ConferenceTicketsForm = () => {
               />
             </Grid>
             <Grid item xs={12} md={9}>
-              <ReferenceArrayInput
-                reference="conferences"
-                source="conferences"
-                label="Conferences"
-                fullWidth
-                helperText={false}
-              >
-                <AutocompleteArrayInput
-                  optionText="name"
-                  fullWidth
-                  helperText={false}
-                  validate={required("Conference is required")}
-                />
-              </ReferenceArrayInput>
+              <ConferencePickerInput />
             </Grid>
             <Grid item xs={12} md={3}>
               <NumberInput
@@ -146,12 +134,11 @@ const ConferenceTicketsForm = () => {
           <ReferenceArrayInput
             reference="conference-extras"
             source="includes"
-            label="Includes"
-            filter={
-              conferenceId != null ? { conferences: [conferenceId] } : {}
-            }
+            filter={extrasFilter}
+            perPage={1000}
           >
             <AutocompleteArrayInput
+              label="Includes"
               optionText="name"
               fullWidth
               helperText="If Extra is free but *optional* - don't include it!"
@@ -160,12 +147,11 @@ const ConferenceTicketsForm = () => {
           <ReferenceArrayInput
             reference="conference-extras"
             source="excludes"
-            label="Excludes"
-            filter={
-              conferenceId != null ? { conferences: [conferenceId] } : {}
-            }
+            filter={extrasFilter}
+            perPage={1000}
           >
             <AutocompleteArrayInput
+              label="Excludes"
               optionText="name"
               fullWidth
               helperText="Not available for this kind of attendence."
@@ -229,21 +215,13 @@ const ConferenceTickets = () => {
           <DatagridExpandEdit
             id={id}
             resource="conference-tickets"
-            arrayFields={["conferences", "includes", "excludes"]}
+            arrayFields={["includes", "excludes"]}
           >
             <ConferenceTicketsForm />
           </DatagridExpandEdit>
         )}
       >
-        <SafeReferenceArrayField
-          source="conferences"
-          reference="conferences"
-          label="Conference"
-        >
-          <SingleFieldList linkType={false}>
-            <ChipField source="name" />
-          </SingleFieldList>
-        </SafeReferenceArrayField>
+        <SelectedConferenceField source="conference" label="Conference" sortable={false} />
 
         <TextField source="name" label="Name" />
         <NumberField

@@ -6,6 +6,17 @@ import { useConferenceContext } from './ConferenceContext'
 import { defaultSelection, type ConferenceRow } from './helpers/conferenceYears'
 
 /**
+ * Each ticket, extra and add-on names its conference (on its own tab). Sending
+ * these lists back would unlink any added since the form was opened.
+ */
+const withoutCatalog = ({
+  conference_tickets: _tickets,
+  conference_extras: _extras,
+  registration_addons: _addons,
+  ...data
+}: Record<string, unknown>) => data
+
+/**
  * Resolve filter/store conference value (often numeric entityId) to the
  * react-admin record id (documentId after withStableId).
  */
@@ -52,6 +63,7 @@ const ConferenceEdit = () => {
       id={editId}
       actions={false}
       redirect={false}
+      transform={withoutCatalog}
     >
       <SimpleForm
         toolbar={<CustomToolBar />}

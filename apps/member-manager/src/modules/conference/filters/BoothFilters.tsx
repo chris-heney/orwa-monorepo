@@ -25,7 +25,7 @@ const BoothFilter: React.FC<AttendeesFilterProps> = ({
   const filterConferenceId = getPrimaryConferenceId(filterValues);
 
   const { data: extras } = useGetList<IConferenceTicket>("conference-extras", {
-    filter: filterConferenceId != null ? { conferences: [filterConferenceId] } : {},
+    filter: filterConferenceId != null ? { conference: filterConferenceId } : {},
     meta: {
       populate: true,
     },
@@ -37,7 +37,6 @@ const BoothFilter: React.FC<AttendeesFilterProps> = ({
         filterValues={filterValues}
         conferences={conferences}
         selectedTab={selectedTab}
-        multipleConferenceSelection={false}
         disableDeselect={disableDeselect}
       />
     

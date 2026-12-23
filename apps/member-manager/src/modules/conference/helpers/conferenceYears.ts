@@ -47,6 +47,10 @@ export const rowYear = (row: ConferenceRow | null | undefined): number | null =>
   return Number.isInteger(fromDate) && fromDate > 1900 ? fromDate : null;
 };
 
+/** "2027 Annual Conference" */
+export const conferenceLabel = (row: ConferenceRow | null | undefined): string =>
+  [rowYear(row), row?.name].filter(Boolean).join(" ");
+
 export const seriesKey = (row: ConferenceRow | null | undefined): string => {
   const slug = String(row?.slug ?? "").trim().toLowerCase().replace(/^\/+|\/+$/g, "");
   if (slug) return `/${slug}/`;
@@ -123,22 +127,23 @@ export const reconcileSelection = (
   return selectionOf(row, next.year);
 };
 
-/** One entry per event for the conference picker, showing that event's row for `year` when it has one. */
-export const eventOptions = <T extends ConferenceRow>(rows: readonly T[], year: number | null) => {
-  const seen = new Map<string, T>();
-  for (const row of rows) {
-    const key = seriesKey(row);
-    if (seen.has(key)) continue;
-    const series = seriesRows(rows, row);
-    seen.set(key, (year != null && series.find((candidate) => rowYear(candidate) === year)) || currentRow(series) || row);
-  }
-  return [...seen.values()].sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
-};
+/** The events held in `year`, by name. Year is picked first, so this is the whole choice. */
+export const eventOptions = <T extends ConferenceRow>(rows: readonly T[], year: number | null): T[] =>
+  rows
+    .filter((row) => rowYear(row) === year)
+    .sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
 
-/** Years the selected event has, newest first, with each year's row. */
-export const yearOptions = <T extends ConferenceRow>(rows: readonly T[], anchor: ConferenceRow | undefined) =>
-  anchor
-    ? seriesRows(rows, anchor)
-        .map((row) => ({ year: rowYear(row), row }))
-        .filter((option): option is { year: number; row: T } => option.year != null)
-    : [];
+/**
+ * Every year that has any conference, newest first, with the row picking that
+ * year selects: the same event when it has that year, else the year's first
+ * event. A new year is therefore reachable whichever event is selected.
+ */
+export const yearOptions = <T extends ConferenceRow>(rows: readonly T[], anchor: ConferenceRow | undefined) => {
+  const years = new Set(rows.map(rowYear).filter((year): year is number => year != null));
+  return Array.from(years)
+    .sort((a, b) => b - a)
+    .map((year) => ({
+      year,
+      row: (anchor && rowForYear(rows, anchor, year)) ?? eventOptions(rows, year)[0],
+    }));
+};

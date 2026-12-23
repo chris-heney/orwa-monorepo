@@ -70,9 +70,7 @@ const ContestantsFilter: React.FC<ContestantsFilterProps> = ({
     (ticket) =>
       isContestantTicket(ticket) &&
       (filterConferenceId == null ||
-        (ticket.conferences as IConference[]).some(
-          (c) => getConferenceFilterId(c) === filterConferenceId
-        ))
+        getConferenceFilterId(ticket.conference as IConference | null) === filterConferenceId)
   );
 
   return (
@@ -81,7 +79,6 @@ const ContestantsFilter: React.FC<ContestantsFilterProps> = ({
         filterValues={filterValues}
         conferences={conferences}
         selectedTab={selectedTab}
-        multipleConferenceSelection={false}
         disableDeselect={disableDeselect}
       />
 

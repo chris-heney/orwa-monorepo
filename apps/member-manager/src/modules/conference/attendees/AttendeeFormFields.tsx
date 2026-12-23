@@ -164,7 +164,7 @@ export const ConferenceAttendeeFields = ({
                 <ReferenceInput
                   filter={
                     conferenceId
-                      ? { conferences: [conferenceId] }
+                      ? { conference: conferenceId }
                       : {}
                   }
                   source="conference_ticket"

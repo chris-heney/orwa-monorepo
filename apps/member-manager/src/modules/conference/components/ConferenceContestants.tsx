@@ -150,7 +150,7 @@ const ContestantFormFields = ({ isEditing = false }: { isEditing?: boolean }) =>
             filter={{
               context: 'Contestant',
               ...(filterConferenceId != null
-                ? { conferences: [filterConferenceId] }
+                ? { conference: filterConferenceId }
                 : {}),
             }}
             source="conference_ticket"

@@ -1,13 +1,11 @@
 import React, { useState } from "react";
 import {
-  AutocompleteArrayInput,
   BooleanInput,
   ChipField,
   Create,
   Edit,
   NumberField,
   NumberInput,
-  ReferenceArrayInput,
   SelectInput,
   SimpleForm,
   SingleFieldList,
@@ -35,6 +33,8 @@ import { customDatagridStyle } from "../../../css";
 import { formResourceShellSx } from "../../../css/formLayout";
 import CustomPagination from "../../_components/CustomPagination";
 import SafeReferenceArrayField from "./SafeReferenceArrayField";
+import ConferencePickerInput from "./ConferencePickerInput";
+import SelectedConferenceField from "./SelectedConferenceField";
 import DatagridExpandEdit, {
   DatagridExpandProps,
 } from "./DatagridExpandEdit";
@@ -49,7 +49,7 @@ const ConferenceExtraForm = () => {
     <Grid container spacing={2}>
       <Grid item xs={12} md={6}>
         <Card sx={{ p: 2 }}>
-          <Typography variant="h6">Basic Extra Information</Typography>
+          <Typography variant="h6">Basic Add-on Information</Typography>
           <Divider />
           <Grid container spacing={2}>
             <Grid item xs={12} md={9}>
@@ -58,7 +58,7 @@ const ConferenceExtraForm = () => {
                 label="Name"
                 fullWidth
                 helperText={false}
-                validate={required("Extra name is required")}
+                validate={required("Add-on name is required")}
               />
             </Grid>
             <Grid item xs={12} md={3}>
@@ -71,20 +71,7 @@ const ConferenceExtraForm = () => {
               />
             </Grid>
             <Grid item xs={12} md={9}>
-              <ReferenceArrayInput
-                reference="conferences"
-                source="conferences"
-                label="Price at Event"
-                fullWidth
-                helperText={false}
-              >
-                <AutocompleteArrayInput
-                  optionText="name"
-                  fullWidth
-                  helperText={false}
-                  validate={required("Price at event is required")}
-                />
-              </ReferenceArrayInput>
+              <ConferencePickerInput />
             </Grid>
             <Grid item xs={12} md={3}>
               <NumberInput
@@ -100,7 +87,7 @@ const ConferenceExtraForm = () => {
                 source="context"
                 label="Context"
                 fullWidth
-                helperText={"Who is this extra for?"}
+                helperText={"Who is this add-on for?"}
                 choices={[
                   { id: "Attendee", name: "Attendee" },
                   { id: "Contestant", name: "Contestant" },
@@ -145,7 +132,7 @@ const ConferenceExtraForm = () => {
           <Grid container spacing={2}>
             <Grid item xs={12} md={6}>
               <ReferenceArrayInput
-                filter={{ conferences: [conference] }}
+                filter={{ conference }}
                 reference="conference-tickets"
                 source="included"
                 label="Included"
@@ -159,7 +146,7 @@ const ConferenceExtraForm = () => {
             </Grid>
             <Grid item xs={12} md={6}>
               <ReferenceArrayInput
-                filter={{ conferences: [conference] }}
+                filter={{ conference }}
                 reference="conference-tickets"
                 source="excluded"
                 label="Excluded"
@@ -277,7 +264,7 @@ const RegistrationAddons = () => {
       redirect={false}
       resource="registration-addons"
     >
-      <CustomSecondaryHeader title="Add New Extra" />
+      <CustomSecondaryHeader title="Add New Add-on" />
       <Button
         onClick={() =>
           isCreating ? setIsCreating(false) : setIsCreating(true)
@@ -313,21 +300,12 @@ const RegistrationAddons = () => {
           <DatagridExpandEdit
             id={id}
             resource="registration-addons"
-            arrayFields={["conferences", "included", "excluded"]}
           >
             <ConferenceExtraForm />
           </DatagridExpandEdit>
         )}
       >
-        <SafeReferenceArrayField
-          source="conferences"
-          reference="conferences"
-          label="Conference"
-        >
-          <SingleFieldList linkType={false}>
-            <ChipField source="name" />
-          </SingleFieldList>
-        </SafeReferenceArrayField>
+        <SelectedConferenceField source="conference" label="Conference" sortable={false} />
 
         <TextField source="name" label="Name" />
         <TextField source="description" label="Description" />

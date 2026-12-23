@@ -10,11 +10,13 @@ const conf = (entityId: number) => ({ id: `doc-${entityId}`, entityId });
 
 describe("buildConferenceCapabilities", () => {
   const tickets = [
-    { name: "Attendee", context: "Attendee", conferences: [conf(1), conf(2), conf(3)] },
-    { name: "Golfer", context: "Contestant", conferences: [conf(3)] },
-    { name: "Fishing Tournament", context: "Contestant", conferences: [conf(3)] },
+    { name: "Attendee", context: "Attendee", conference: conf(1) },
+    { name: "Attendee", context: "Attendee", conference: conf(2) },
+    { name: "Attendee", context: "Attendee", conference: conf(3) },
+    { name: "Golfer", context: "Contestant", conference: conf(3) },
+    { name: "Fishing Tournament", context: "Contestant", conference: conf(3) },
   ];
-  const addons = [{ name: "Water Taste Test", context: "Contestant", conferences: [conf(1)] }];
+  const addons = [{ name: "Water Taste Test", context: "Contestant", conference: conf(1) }];
 
   it("derives tabs from data: Fall has a tournament, Annual the taste test", () => {
     const caps = buildConferenceCapabilities(tickets, addons);
@@ -25,7 +27,7 @@ describe("buildConferenceCapabilities", () => {
 
   it("gives the Annual Conference a tournament once it sells a golf ticket", () => {
     const caps = buildConferenceCapabilities(
-      [...tickets, { name: "Golfer", context: "Contestant", conferences: [conf(1)] }],
+      [...tickets, { name: "Golfer", context: "Contestant", conference: conf(1) }],
       addons
     );
     expect(caps["1"]).toEqual({ tournament: true, tasteTest: true });

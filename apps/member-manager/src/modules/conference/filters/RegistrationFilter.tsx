@@ -25,7 +25,7 @@ const RegistrationFilter: React.FC<RegistrationFilterProps> = ({
   const filterConferenceId = getPrimaryConferenceId(filterValues);
 
   const { data: extras } = useGetList<IConferenceTicket>("conference-extras", {
-    filter: filterConferenceId != null ? { conferences: [filterConferenceId] } : {},
+    filter: filterConferenceId != null ? { conference: filterConferenceId } : {},
     meta: {
       populate: true,
     },
@@ -37,7 +37,6 @@ const RegistrationFilter: React.FC<RegistrationFilterProps> = ({
         filterValues={filterValues}
         conferences={conferences}
         selectedTab={selectedTab}
-        multipleConferenceSelection={false}
         disableDeselect={disableDeselect}
       />
       

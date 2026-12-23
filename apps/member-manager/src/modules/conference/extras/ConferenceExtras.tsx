@@ -20,6 +20,7 @@ import { formResourceShellSx } from '../../../css/formLayout';
 import CustomPagination from '../../_components/CustomPagination';
 import ConferenceExtraForm from './ConferenceExtraForm';
 import SafeReferenceArrayField from '../components/SafeReferenceArrayField';
+import SelectedConferenceField from '../components/SelectedConferenceField';
 import { useCan } from '../../rbac-manager/useCan';
 
 // @TODO: Implement ConferenceExtraForm a inline edit
@@ -67,15 +68,7 @@ const ConferenceExtras = () => {
         rowClick={canUpdate ? 'edit' : false}
         sx={customDatagridStyle}
       >
-        <SafeReferenceArrayField
-          source="conferences"
-          reference="conferences"
-          label="Conference"
-        >
-          <SingleFieldList linkType={false}>
-            <ChipField source="name" />
-          </SingleFieldList>
-        </SafeReferenceArrayField>
+        <SelectedConferenceField source="conference" label="Conference" sortable={false} />
 
         <TextField source="name" label="Name" />
         <TextField source="description" label="Description" />

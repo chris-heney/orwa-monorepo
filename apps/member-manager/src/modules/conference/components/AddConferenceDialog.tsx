@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
@@ -8,28 +8,42 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton,
   MenuItem,
   TextField,
-  Tooltip,
   Typography,
 } from "@mui/material";
 import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
-import { useNotify, useRefresh, useStoreContext } from "react-admin";
+import { useDataProvider, useNotify, useRefresh, useStore } from "react-admin";
+import { useQueryClient } from "react-query";
+import HeadingAction from "../../_components/heading/HeadingAction";
 import { useConferenceContext } from "../ConferenceContext";
-import { CONFERENCE_SELECTION_STORE_KEY } from "../helpers/conferenceSelection";
 import {
+  CONFERENCE_SELECTION_STORE_KEY,
+  type ConferenceSelection,
+} from "../helpers/conferenceSelection";
+import {
+  findRow,
   rowId,
   rowYear,
   seriesKey,
   type ConferenceRow,
 } from "../helpers/conferenceYears";
-import type { ActionManifest } from "../../../framework/manifest";
+import type { ActionManifest, PageCtx, TitleBarApi } from "../../../framework/manifest";
 import CookieStore from "../../../helpers/ra-strapi-data-provider/src/CookieStore";
 import { extractStrapiErrorMessage } from "../../../helpers/ra-strapi-data-provider/src/strapiErrorMessage";
 import { getImpersonateRoleHeader } from "../../rbac-manager/rolePreview";
 
 const NEW_CONFERENCE_VALUE = "__new__";
+
+/** Everything a fork writes or links; the data provider caches reads for 30s. */
+const FORKED_RESOURCES = [
+  "conferences",
+  "conference-tickets",
+  "conference-extras",
+  "registration-addons",
+  "conference-sponsorships",
+  "conference-schedules",
+];
 
 const getLatestPerSeries = (conferences: readonly ConferenceRow[]) => {
   const bySeries = new Map<string, ConferenceRow>();
@@ -47,11 +61,16 @@ const getLatestPerSeries = (conferences: readonly ConferenceRow[]) => {
   );
 };
 
-export const AddConferenceButton: React.FC = () => {
+export const AddConferenceButton: React.FC<{ ctx: PageCtx; api: TitleBarApi }> = ({ api }) => {
   const { conferences } = useConferenceContext();
   const notify = useNotify();
   const refresh = useRefresh();
-  const store = useStoreContext();
+  const queryClient = useQueryClient();
+  const dataProvider = useDataProvider();
+  const [, setSelection] = useStore<ConferenceSelection | undefined>(
+    CONFERENCE_SELECTION_STORE_KEY,
+    undefined
+  );
 
   const defaultYear = new Date().getFullYear() + 1;
   const yearOptions = useMemo(() => {
@@ -70,6 +89,24 @@ export const AddConferenceButton: React.FC = () => {
   const [newName, setNewName] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [created, setCreated] = useState<
+    (ConferenceSelection & { message: string }) | null
+  >(null);
+
+  // Open the new conference only once the module's list contains it: selecting
+  // an id the provider does not know yet falls back to the default conference.
+  useEffect(() => {
+    if (!created || !findRow(conferences as unknown as ConferenceRow[], created.conference)) return;
+    setSelection({ conference: created.conference, year: created.year });
+    api.setTab("edit");
+    notify(created.message, { type: "success" });
+    setCreated(null);
+    setSubmitting(false);
+    setOpen(false);
+    // Tickets, extras, … now also belong to the new conference.
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [created, conferences]);
 
   const handleOpen = () => {
     setYear(defaultYear);
@@ -131,50 +168,45 @@ export const AddConferenceButton: React.FC = () => {
           extractStrapiErrorMessage(payload) ||
           `Failed to create conference (${response.status})`;
         setError(message);
+        setSubmitting(false);
         return;
       }
 
-      const created = payload?.data;
-      const createdId = Number(created?.id);
+      const row = payload?.data;
       const cloned = payload?.meta?.cloned;
-
-      if (Number.isInteger(createdId)) {
-        store.setItem(CONFERENCE_SELECTION_STORE_KEY, {
-          conference: createdId,
-          year: Number(created?.year) || year,
-        });
-        store.setItem("conference-tab-value", "edit");
-      }
-
-      refresh();
-      setOpen(false);
-
       const summary =
         !isNew && cloned
-          ? ` (seeded ${cloned.tickets} tickets, ${cloned.extras} extras, ${cloned.addons} add-ons, ${cloned.sponsorships} sponsorships)`
+          ? ` (seeded ${cloned.tickets} tickets, ${cloned.extras} extras, ${cloned.addons} add-ons, ${cloned.sponsorships} sponsorships, ${cloned.schedules} schedule items)`
           : "";
-      notify(`Created ${created?.name ?? newName.trim()} (${year})${summary}`, {
-        type: "success",
-      });
+      const message = `Created ${row?.name ?? newName.trim()} ${year}${summary}`;
+
+      setCreated({ conference: Number(row?.id), year: Number(row?.year) || year, message });
+      try {
+        await Promise.all(
+          FORKED_RESOURCES.map((resource) => dataProvider.invalidateResourceCache(resource))
+        );
+        await queryClient.refetchQueries(["conferences", "getList"], {}, { throwOnError: true });
+      } catch {
+        // It exists; never leave the form up inviting a second submit.
+        setCreated(null);
+        setSubmitting(false);
+        setOpen(false);
+        notify(`${message}. Reload the page to open it.`, { type: "warning" });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create conference");
-    } finally {
       setSubmitting(false);
     }
   };
 
   return (
     <>
-      <Tooltip title="Add Conference">
-        <IconButton
-          color="inherit"
-          size="small"
-          aria-label="Add Conference"
-          onClick={handleOpen}
-        >
-          <AddCircleOutlineIcon fontSize="small" />
-        </IconButton>
-      </Tooltip>
+      <HeadingAction
+        icon={<AddCircleOutlineIcon fontSize="small" />}
+        label="Add Conference"
+        onClick={handleOpen}
+        data-testid="heading-action-add-conference"
+      />
 
       <Dialog open={open} onClose={handleClose} fullWidth maxWidth="xs">
         <form onSubmit={handleSubmit}>
@@ -235,8 +267,8 @@ export const AddConferenceButton: React.FC = () => {
               ) : (
                 selectedRow && (
                   <Typography variant="body2" color="text.secondary">
-                    Seeds pricing, venue, details, media, tickets, extras, add-ons, and
-                    sponsorship tiers from{" "}
+                    Seeds pricing, venue, details, media, tickets, extras, add-ons,
+                    schedule, and sponsorship tiers from{" "}
                     <strong>
                       {selectedRow.name}
                       {rowYear(selectedRow) ? ` (${rowYear(selectedRow)})` : ""}
@@ -273,5 +305,5 @@ export const addConferenceAction: ActionManifest = {
   icon: AddCircleOutlineIcon,
   scope: "list",
   component: AddConferenceButton,
-  order: 5,
+  order: 60,
 };

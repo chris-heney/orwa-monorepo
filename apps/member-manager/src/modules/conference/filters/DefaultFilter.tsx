@@ -29,7 +29,6 @@ const DefaultFilter: React.FC<DefaultFilterProps> = ({
       includeYear={includeYear}
       disableDeselect={true}
       includeSearch={includeSearch}
-      multipleConferenceSelection={false}
     />
   );
 };

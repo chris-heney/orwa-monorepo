@@ -32,7 +32,7 @@ const AttendeesFilter: React.FC<AttendeesFilterProps> = ({
   const filterConferenceId = getPrimaryConferenceId(filterValues);
 
   const { data: extras } = useGetList<IConferenceTicket>("conference-extras", {
-    filter: filterConferenceId != null ? { conferences: [filterConferenceId] } : {},
+    filter: filterConferenceId != null ? { conference: filterConferenceId } : {},
     meta: {
       populate: true,
     },
@@ -44,7 +44,6 @@ const AttendeesFilter: React.FC<AttendeesFilterProps> = ({
         filterValues={filterValues}
         conferences={conferences}
         selectedTab={selectedTab}
-        multipleConferenceSelection={false}
         disableDeselect={disableDeselect}
       />
 
@@ -53,9 +52,7 @@ const AttendeesFilter: React.FC<AttendeesFilterProps> = ({
         {tickets
           ?.filter((ticket) =>
             filterConferenceId != null
-              ? (ticket.conferences as IConference[]).some(
-                  (c) => getConferenceFilterId(c) === filterConferenceId
-                ) &&
+              ? getConferenceFilterId(ticket.conference as IConference | null) === filterConferenceId &&
                 // Contestant tickets (golf / fishing) belong to the Contestants tab.
                 !isContestantTicket(ticket)
               : true
@@ -69,7 +66,7 @@ const AttendeesFilter: React.FC<AttendeesFilterProps> = ({
                 key={`ticket-${ticket.id}`}
                 label={`${ticket.name} ${
                   filterConferenceId == null
-                    ? (ticket.conferences?.[0] as IConference | undefined)?.name ?? ""
+                    ? (ticket.conference as IConference | null)?.name ?? ""
                     : ""
                 }`}
                 value={{ conference_ticket: ticketId }}
