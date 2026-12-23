@@ -496,7 +496,7 @@ interface IConferenceTicket {
   id: number | Identifier;
   name: string;
   description: string;
-  conferences: number[] | IConference[];
+  conference: number | IConference | null;
   price_online: number;
   price_event: number;
   includes: number[] | IExtraOption[];
@@ -508,7 +508,7 @@ export interface IConferenceOption {
   description: string;
   price_online: number;
   price_event: number;
-  conferences: number[] | IConference[];
+  conference: number | IConference | null;
   included: number[] | IConferenceTicket[];
   excluded: number[] | IConferenceTicket[];
 }

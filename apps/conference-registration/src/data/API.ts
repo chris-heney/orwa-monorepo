@@ -118,11 +118,11 @@ export const useGolfAvailability = (conference_id: string | number | null) => {
 }
 
 export const useGetTickets = (conference_id: string) => {
-  return useQuery({ queryKey: ['conference-tickets'], queryFn: async () => _get('conference-tickets', `?filters[conferences]=${conference_id}`) })
+  return useQuery({ queryKey: ['conference-tickets'], queryFn: async () => _get('conference-tickets', `?filters[conference]=${conference_id}`) })
 }
 
 export const useGetExtras = (conference_id: string) => {
-  return useQuery({ queryKey: ['conference-extras'], queryFn: async () => _get('conference-extras', `?filters[conferences]=${conference_id}&populate=*`) })
+  return useQuery({ queryKey: ['conference-extras'], queryFn: async () => _get('conference-extras', `?filters[conference]=${conference_id}&populate=*`) })
 }
 
 export const useGetSponsorships = (conference_id: string) => {
@@ -161,7 +161,7 @@ export const useGetSubmissions = (conference_id?: string | null) => {
 }
 
 export const useGetRegistrationAddons = (conference_id: number) => {
-  return useQuery({ queryKey: ['registration-addons'], queryFn: async () => _get('registration-addons',  `?filters[conferences]=${conference_id}`) })
+  return useQuery({ queryKey: ['registration-addons'], queryFn: async () => _get('registration-addons',  `?filters[conference]=${conference_id}`) })
 }
 
 export const useGetAssociates = () => {

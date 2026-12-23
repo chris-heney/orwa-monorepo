@@ -27,6 +27,17 @@ describe("resolveConferenceInUrl", () => {
     expect(conferenceYear()).toBe(2027);
   });
 
+  it("asks for an exact year only in test mode", async () => {
+    const run = async (search: string) => {
+      const { location, history } = harness(search);
+      const fetchImpl = respond({ data: { id: 1, year: 2026 } });
+      await resolveConferenceInUrl({ endpoint: "e", apiKey: "k", location, history, fetchImpl });
+      return (fetchImpl as any).mock.calls[0][0] as string;
+    };
+    expect(await run("?conference_id=1&year=2026&test=1")).toContain("conference_id=1&year=2026&");
+    expect(await run("?conference_id=1&year=2026")).not.toContain("year=2026");
+  });
+
   it("leaves the URL alone when the link already points at the current year", async () => {
     const { location, history } = harness("?conference_id=3");
     await resolveConferenceInUrl({ endpoint: "e", apiKey: "k", defaultId: "2", location, history, fetchImpl: respond({ data: { id: 3, year: 2026 } }) });

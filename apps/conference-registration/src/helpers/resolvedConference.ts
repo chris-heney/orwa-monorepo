@@ -52,10 +52,14 @@ export const resolveConferenceInUrl = async ({
   history?: Pick<History, "replaceState" | "state">;
   fetchImpl?: typeof fetch;
 }): Promise<ResolvedConference | null> => {
-  const urlId = new URLSearchParams(location.search).get("conference_id");
+  const params = new URLSearchParams(location.search);
+  const urlId = params.get("conference_id");
+  // Conference Manager previews name one exact year. Public links never do:
+  // they always move to the event's current year.
+  const previewYear = urlId && params.has("test") ? params.get("year") : null;
   const requested = urlId ?? defaultId;
   const query = urlId
-    ? `conference_id=${encodeURIComponent(urlId)}&`
+    ? `conference_id=${encodeURIComponent(urlId)}&${previewYear ? `year=${encodeURIComponent(previewYear)}&` : ""}`
     : requested
       ? `conference_id=${encodeURIComponent(requested)}&`
       : defaultSlug
