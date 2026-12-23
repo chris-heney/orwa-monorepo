@@ -238,8 +238,8 @@ export interface ScholarshipGuardianName extends Struct.ComponentSchema {
     displayName: 'Guardian Name';
   };
   attributes: {
-    first: Schema.Attribute.String & Schema.Attribute.Required;
-    last: Schema.Attribute.String & Schema.Attribute.Required;
+    first: Schema.Attribute.String;
+    last: Schema.Attribute.String;
   };
 }
 

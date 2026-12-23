@@ -8,11 +8,11 @@
   "attributes": {
     "first": {
       "type": "string",
-      "required": true
+      "required": false
     },
     "last": {
       "type": "string",
-      "required": true
+      "required": false
     }
   }
 }
