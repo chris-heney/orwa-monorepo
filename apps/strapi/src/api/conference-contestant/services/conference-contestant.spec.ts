@@ -23,7 +23,7 @@ type TicketRecord = {
   documentId: string;
   name: string;
   context?: string | null;
-  conferences?: Array<{ documentId: string }>;
+  conference?: { id?: number; documentId: string };
 };
 
 describe("conference contestant REST write service", () => {
@@ -92,30 +92,43 @@ describe("conference contestant REST write service", () => {
         documentId: "golfer",
         name: "Golfer",
         context: "Contestant",
-        conferences: [
-          { id: 3, documentId: "conf-1" },
-          { documentId: "sold-out-conf" },
-          { id: 4, documentId: "conf-no-dates" },
-          { id: 5, documentId: "conf-event-year" },
-        ],
+        conference: { id: 3, documentId: "conf-1" },
+      },
+      "golfer-sold-out": {
+        documentId: "golfer-sold-out",
+        name: "Golfer",
+        context: "Contestant",
+        conference: { documentId: "sold-out-conf" },
+      },
+      "golfer-no-dates": {
+        documentId: "golfer-no-dates",
+        name: "Golfer",
+        context: "Contestant",
+        conference: { id: 4, documentId: "conf-no-dates" },
+      },
+      "golfer-event-year": {
+        documentId: "golfer-event-year",
+        name: "Golfer",
+        context: "Contestant",
+        conference: { id: 5, documentId: "conf-event-year" },
       },
       standalone: {
         documentId: "standalone",
         name: "Golfer - Contestant Only",
         context: null,
-        conferences: [{ documentId: "conf-1" }],
+        conference: { documentId: "conf-1" },
       },
       fisher: {
         documentId: "fisher",
         name: "Fisher",
         context: "Contestant",
-        conferences: [{ documentId: "conf-1" }],
+        conference: { documentId: "conf-1" },
       },
       "other-conf-golfer": {
         documentId: "other-conf-golfer",
         name: "Golfer",
         context: "Contestant",
-        conferences: [{ documentId: "conf-2" }],
+        conference: { documentId: "conf-2" },
       },
     };
     contestants = {
@@ -289,7 +302,7 @@ describe("conference contestant REST write service", () => {
     await expect(
       updateContestant(strapi, {
         documentId: "sold-out-fisher",
-        data: { conference_ticket: "golfer" },
+        data: { conference_ticket: "golfer-sold-out" },
       })
     ).rejects.toThrow("sold out");
     expect(updated).toHaveLength(0);
@@ -443,7 +456,7 @@ describe("conference contestant REST write service", () => {
   it("rejects sold-out golfer creates before persistence", async () => {
     await expect(
       createContestant(strapi, {
-        data: { conference: "sold-out-conf", conference_ticket: "golfer", year: 2026 },
+        data: { conference: "sold-out-conf", conference_ticket: "golfer-sold-out", year: 2026 },
       })
     ).rejects.toThrow("sold out");
     expect(created).toHaveLength(0);
@@ -501,7 +514,7 @@ describe("conference contestant REST write service", () => {
 
   it("uses the current year when conference dates cannot establish a cycle year", async () => {
     await createContestant(strapi, {
-      data: { conference: "conf-no-dates", conference_ticket: "golfer", year: new Date().getFullYear() },
+      data: { conference: "conf-no-dates", conference_ticket: "golfer-no-dates", year: new Date().getFullYear() },
     });
 
     expect(created).toHaveLength(1);
@@ -510,12 +523,12 @@ describe("conference contestant REST write service", () => {
 
   it("uses event start/end dates before registration window dates for create year validation", async () => {
     await createContestant(strapi, {
-      data: { conference: "conf-event-year", conference_ticket: "golfer", year: 2026 },
+      data: { conference: "conf-event-year", conference_ticket: "golfer-event-year", year: 2026 },
     });
 
     await expect(
       createContestant(strapi, {
-        data: { conference: "conf-event-year", conference_ticket: "golfer", year: 2025 },
+        data: { conference: "conf-event-year", conference_ticket: "golfer-event-year", year: 2025 },
       })
     ).rejects.toThrow("year must match conference cycle 2026");
 

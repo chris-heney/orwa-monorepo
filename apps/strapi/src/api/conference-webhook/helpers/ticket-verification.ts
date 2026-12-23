@@ -28,7 +28,7 @@ export type StoredTicket = {
   id: number;
   name: string | null;
   context: string | null;
-  conferenceIds: number[];
+  conferenceId: number | null;
 };
 
 const TICKET_UID = "api::conference-ticket.conference-ticket";
@@ -49,7 +49,7 @@ export const applyStoredTickets = (
         "A selected ticket is no longer available. Please reload the page and try again."
       );
     }
-    if (!row.conferenceIds.includes(Number(conferenceId))) {
+    if (row.conferenceId !== Number(conferenceId)) {
       throw new TicketVerificationError(
         `The "${row.name ?? "selected"}" ticket is not sold for this conference. Please reload the page and try again.`
       );
@@ -61,7 +61,7 @@ export const applyStoredTickets = (
   }
 };
 
-/** Load the lines' tickets (with their conferences) and apply the checks. */
+/** Load the lines' tickets (with their conference) and apply the checks. */
 export const verifyRegistrationTickets = async (
   strapiInstance: any,
   tickets: ITicketPayload[] | null | undefined,
@@ -79,14 +79,14 @@ export const verifyRegistrationTickets = async (
     ? await strapiInstance.db.query(TICKET_UID).findMany({
         where: { id: { $in: ids } },
         select: ["id", "name", "context"],
-        populate: { conferences: { select: ["id"] } },
+        populate: { conference: { select: ["id"] } },
       })
     : [];
   const stored: StoredTicket[] = (rows ?? []).map((row: any) => ({
     id: Number(row.id),
     name: row.name ?? null,
     context: row.context ?? null,
-    conferenceIds: (row.conferences ?? []).map((conference: any) => Number(conference.id)),
+    conferenceId: row.conference?.id == null ? null : Number(row.conference.id),
   }));
   applyStoredTickets(tickets, stored, conferenceId, registrationSource);
 };

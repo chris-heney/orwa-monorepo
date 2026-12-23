@@ -14,7 +14,27 @@ import {
 } from "../helpers/conference-series";
 
 const CONFERENCE_UID = "api::conference.conference";
+const EXTRA_UID = "api::conference-extra.conference-extra";
+const TICKET_UID = "api::conference-ticket.conference-ticket";
+const ADDON_UID = "api::registration-addon.registration-addon";
 const SPONSORSHIP_UID = "api::conference-sponsorship.conference-sponsorship";
+const SCHEDULE_UID = "api::conference-schedule.conference-schedule";
+
+
+/**
+ * The same weekday in the target year, nearest the same calendar date: these
+ * events run Wednesday to Friday, so April 22, 2026 becomes April 21, 2027.
+ */
+export const shiftScheduleDateToYear = (date: unknown, targetYear: number): string | null => {
+  const match = typeof date === "string" ? /^(\d{4})-(\d{2})-(\d{2})/.exec(date) : null;
+  if (!match) return null;
+  const [year, month, day] = match.slice(1).map(Number);
+  const week = 7 * 24 * 60 * 60 * 1000;
+  const from = Date.UTC(year, month - 1, day);
+  const weeks = Math.round((Date.UTC(targetYear, month - 1, day) - from) / week);
+  return new Date(from + weeks * week).toISOString().slice(0, 10);
+};
+
 const SERIES_FIELDS = [
   "id",
   "documentId",
@@ -35,9 +55,6 @@ const FORK_POPULATE = [
   "conference_details",
   "vendor_information",
   "attendee_information",
-  "conference_tickets",
-  "conference_extras",
-  "registration_addons",
 ];
 
 const firstQueryValue = (value: unknown): string | null => {
@@ -72,6 +89,77 @@ const extractMediaId = (media: unknown): number | null => {
   const id = (media as { id?: unknown }).id;
   return typeof id === "number" && Number.isInteger(id) ? id : null;
 };
+
+const EXTRA_COPY_FIELDS = [
+  "name",
+  "description",
+  "price_online",
+  "price_event",
+  "context",
+  "counted",
+  "counted_by_selection",
+  "quantity_selection",
+  "requires_selection",
+  "selection_name",
+  "selection_options",
+  "max_qty_each",
+  "min_qty_each",
+  "details",
+  "order",
+] as const;
+
+const TICKET_COPY_FIELDS = ["name", "description", "price_online", "price_event", "context"] as const;
+
+/** A source year's ticket as the new year's own record. Its extras are linked from the extra's side. */
+export const forkedTicket = (
+  ticket: Record<string, unknown>,
+  conferenceDocumentId: string
+): Record<string, unknown> => ({
+  ...Object.fromEntries(TICKET_COPY_FIELDS.map((field) => [field, ticket[field] ?? null])),
+  conference: conferenceDocumentId,
+});
+
+/** The new year's copies of the source tickets an extra is linked to. */
+const copiedTickets = (tickets: unknown, copies: ReadonlyMap<string, string>): string[] =>
+  extractDocumentIds(tickets).flatMap((id) => copies.get(id) ?? []);
+
+/** A source year's extra as the new year's own record, restocked to what the source opened with. */
+export const forkedExtra = (
+  extra: Record<string, unknown>,
+  conferenceDocumentId: string,
+  sold: number,
+  ticketCopies: ReadonlyMap<string, string>
+): Record<string, unknown> => ({
+  ...Object.fromEntries(EXTRA_COPY_FIELDS.map((field) => [field, extra[field] ?? null])),
+  max_qty: extra.max_qty == null ? null : Math.max(0, Number(extra.max_qty) + sold),
+  conference: conferenceDocumentId,
+  included: copiedTickets(extra.included, ticketCopies),
+  excluded: copiedTickets(extra.excluded, ticketCopies),
+  icon: extractMediaId(extra.icon),
+});
+
+const ADDON_COPY_FIELDS = [
+  "name",
+  "description",
+  "price_online",
+  "price_event",
+  "counted",
+  "max_qty_each",
+  "icon",
+  "details",
+  "context",
+] as const;
+
+/** A source year's add-on as the new year's own record, restocked like an extra. */
+export const forkedAddon = (
+  addon: Record<string, unknown>,
+  conferenceDocumentId: string,
+  sold: number
+): Record<string, unknown> => ({
+  ...Object.fromEntries(ADDON_COPY_FIELDS.map((field) => [field, addon[field] ?? null])),
+  max_qty: addon.max_qty == null ? null : Math.max(0, Number(addon.max_qty) + sold),
+  conference: conferenceDocumentId,
+});
 
 export default factories.createCoreController(CONFERENCE_UID, () => ({
   /**
@@ -133,8 +221,8 @@ export default factories.createCoreController(CONFERENCE_UID, () => ({
    * POST /conferences/fork
    * Body: { year, sourceConferenceId?, name?, slug? }
    * Creates a new conference for `year`. When `sourceConferenceId` is supplied,
-   * seeds configuration, pricing, venue, details, media, tickets, extras,
-   * addons, and sponsorship packages from that conference while resetting
+   * seeds configuration, pricing, venue, details, and media, plus copies
+   * of its tickets, extras, add-ons, sponsorship packages and schedule, resetting
    * status to "Coming Soon", dates to null, and inventory to capacity.
    */
   async fork(ctx) {
@@ -175,7 +263,7 @@ export default factories.createCoreController(CONFERENCE_UID, () => ({
         data,
         meta: {
           seededFrom: null,
-          cloned: { tickets: 0, extras: 0, addons: 0, sponsorships: 0 },
+          cloned: { tickets: 0, extras: 0, addons: 0, sponsorships: 0, schedules: 0 },
         },
       };
       return;
@@ -209,9 +297,6 @@ export default factories.createCoreController(CONFERENCE_UID, () => ({
         ? source.slug.trim()
         : slugifyConferenceName(name));
 
-    const ticketDocIds = extractDocumentIds(source.conference_tickets);
-    const extraDocIds = extractDocumentIds(source.conference_extras);
-    const addonDocIds = extractDocumentIds(source.registration_addons);
 
     const newData: Record<string, unknown> = {
       name,
@@ -250,20 +335,47 @@ export default factories.createCoreController(CONFERENCE_UID, () => ({
       attendee_information: stripComponentIds(source.attendee_information),
     };
 
-    if (ticketDocIds.length > 0) {
-      newData.conference_tickets = { connect: ticketDocIds };
-    }
-    if (extraDocIds.length > 0) {
-      newData.conference_extras = { connect: extraDocIds };
-    }
-    if (addonDocIds.length > 0) {
-      newData.registration_addons = { connect: addonDocIds };
-    }
 
     const created = (await strapi.documents(CONFERENCE_UID).create({
       data: newData as never,
       populate: "*",
     })) as { id: number; documentId: string };
+
+    // Tickets, extras and add-ons are per year: copy each one so its price and
+    // stock can change without touching the source year.
+    const sourceTickets = (await strapi.db.query(TICKET_UID).findMany({
+      where: { conference: { id: sourceRow.id } },
+      orderBy: { id: "asc" },
+    })) as Array<Record<string, unknown>>;
+    const ticketCopies = new Map<string, string>();
+    for (const ticket of sourceTickets) {
+      const copy = await strapi
+        .documents(TICKET_UID)
+        .create({ data: forkedTicket(ticket, created.documentId) as never });
+      ticketCopies.set(String(ticket.documentId), copy.documentId);
+    }
+
+    const sourceExtras = (await strapi.documents(EXTRA_UID).findMany({
+      filters: { conference: { id: sourceRow.id } } as never,
+      populate: ["included", "excluded", "icon"] as never,
+      sort: "id:asc" as never,
+      limit: -1,
+    })) as unknown as Array<Record<string, unknown>>;
+    for (const extra of sourceExtras) {
+      const sold =
+        (await strapi.db.query("shared.field-meta").count({ where: { item: { id: extra.id } } })) +
+        (await strapi.db.query("conference.line-items").count({ where: { item: { id: extra.id } } }));
+      await strapi.documents(EXTRA_UID).create({ data: forkedExtra(extra, created.documentId, sold, ticketCopies) as never });
+    }
+
+    const sourceAddons = (await strapi.db.query(ADDON_UID).findMany({
+      where: { conference: { id: sourceRow.id } },
+      orderBy: { id: "asc" },
+    })) as Array<Record<string, unknown>>;
+    for (const addon of sourceAddons) {
+      const sold = await strapi.db.query("conference.line-items").count({ where: { addon: { id: addon.id } } });
+      await strapi.documents(ADDON_UID).create({ data: forkedAddon(addon, created.documentId, sold) as never });
+    }
 
     // Clone per-year sponsorship tiers belonging to the source conference
     const sourceSponsorships = (await strapi.db.query(SPONSORSHIP_UID).findMany({
@@ -286,16 +398,43 @@ export default factories.createCoreController(CONFERENCE_UID, () => ({
       clonedSponsorships += 1;
     }
 
+    // Clone per-year schedule items belonging to the source conference
+    const sourceSchedules = (await strapi.db.query(SCHEDULE_UID).findMany({
+      where: { conference: { id: sourceRow.id } },
+      orderBy: { id: "asc" },
+    })) as Array<Record<string, unknown>>;
+
+    let clonedSchedules = 0;
+    for (const item of sourceSchedules) {
+      await strapi.documents(SCHEDULE_UID).create({
+        data: {
+          conference: created.documentId,
+          year,
+          date: shiftScheduleDateToYear(item.date, year),
+          start: item.start ?? null,
+          end: item.end ?? null,
+          event: item.event ?? null,
+          description: item.description ?? null,
+          speaker: item.speaker ?? null,
+          company: item.company ?? null,
+          location: item.location ?? null,
+          training_hours: item.training_hours ?? null,
+        } as never,
+      });
+      clonedSchedules += 1;
+    }
+
     const data = await this.sanitizeOutput(created, ctx);
     ctx.body = {
       data,
       meta: {
         seededFrom: sourceRow.id,
         cloned: {
-          tickets: ticketDocIds.length,
-          extras: extraDocIds.length,
-          addons: addonDocIds.length,
+          tickets: sourceTickets.length,
+          extras: sourceExtras.length,
+          addons: sourceAddons.length,
           sponsorships: clonedSponsorships,
+          schedules: clonedSchedules,
         },
       },
     };

@@ -44,15 +44,15 @@
     },
     "conference_extras": {
       "type": "relation",
-      "relation": "manyToMany",
+      "relation": "oneToMany",
       "target": "api::conference-extra.conference-extra",
-      "mappedBy": "conferences"
+      "mappedBy": "conference"
     },
     "conference_tickets": {
       "type": "relation",
-      "relation": "manyToMany",
+      "relation": "oneToMany",
       "target": "api::conference-ticket.conference-ticket",
-      "mappedBy": "conferences"
+      "mappedBy": "conference"
     },
     "venue": {
       "type": "component",
@@ -143,9 +143,9 @@
     },
     "registration_addons": {
       "type": "relation",
-      "relation": "manyToMany",
+      "relation": "oneToMany",
       "target": "api::registration-addon.registration-addon",
-      "mappedBy": "conferences"
+      "mappedBy": "conference"
     },
     "brochure_link": {
       "type": "string"

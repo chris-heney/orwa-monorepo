@@ -39,9 +39,9 @@
     "details": {
       "type": "richtext"
     },
-    "conferences": {
+    "conference": {
       "type": "relation",
-      "relation": "manyToMany",
+      "relation": "manyToOne",
       "target": "api::conference.conference",
       "inversedBy": "registration_addons"
     },

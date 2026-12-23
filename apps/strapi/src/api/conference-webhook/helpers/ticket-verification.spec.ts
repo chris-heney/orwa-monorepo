@@ -9,9 +9,9 @@ import {
 const ANNUAL = 1;
 const FALL = 3;
 const stored: StoredTicket[] = [
-  { id: 10, name: "Attendee", context: "Attendee", conferenceIds: [ANNUAL] },
-  { id: 37, name: "Golfer", context: "Contestant", conferenceIds: [FALL] },
-  { id: 90, name: "Golfer", context: "Contestant", conferenceIds: [ANNUAL] },
+  { id: 10, name: "Attendee", context: "Attendee", conferenceId: ANNUAL },
+  { id: 37, name: "Golfer", context: "Contestant", conferenceId: FALL },
+  { id: 90, name: "Golfer", context: "Contestant", conferenceId: ANNUAL },
 ];
 
 const line = (id: number, name = "anything", context: string | null = null) =>
@@ -51,16 +51,16 @@ describe("applyStoredTickets", () => {
 });
 
 describe("verifyRegistrationTickets", () => {
-  it("loads the distinct ticket ids with their conferences", async () => {
+  it("loads the distinct ticket ids with their conference", async () => {
     const findMany = vi.fn().mockResolvedValue([
-      { id: 90, name: "Golfer", context: "Contestant", conferences: [{ id: ANNUAL }] },
+      { id: 90, name: "Golfer", context: "Contestant", conference: { id: ANNUAL } },
     ]);
     const tickets = [line(90), line(90)];
     await verifyRegistrationTickets({ db: { query: () => ({ findMany }) } }, tickets, ANNUAL, "online");
     expect(findMany).toHaveBeenCalledWith({
       where: { id: { $in: [90] } },
       select: ["id", "name", "context"],
-      populate: { conferences: { select: ["id"] } },
+      populate: { conference: { select: ["id"] } },
     });
     expect(tickets[1].ticket_type.name).toBe("Golfer");
   });

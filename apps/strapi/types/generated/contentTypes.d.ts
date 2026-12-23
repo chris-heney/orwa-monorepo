@@ -1236,8 +1236,8 @@ export interface ApiConferenceExtraConferenceExtra
     draftAndPublish: false;
   };
   attributes: {
-    conferences: Schema.Attribute.Relation<
-      'manyToMany',
+    conference: Schema.Attribute.Relation<
+      'manyToOne',
       'api::conference.conference'
     >;
     context: Schema.Attribute.String;
@@ -1589,8 +1589,8 @@ export interface ApiConferenceTicketConferenceTicket
     draftAndPublish: false;
   };
   attributes: {
-    conferences: Schema.Attribute.Relation<
-      'manyToMany',
+    conference: Schema.Attribute.Relation<
+      'manyToOne',
       'api::conference.conference'
     >;
     context: Schema.Attribute.Enumeration<['Attendee', 'Contestant', 'Vendor']>;
@@ -1687,11 +1687,11 @@ export interface ApiConferenceConference extends Struct.CollectionTypeSchema {
       true
     >;
     conference_extras: Schema.Attribute.Relation<
-      'manyToMany',
+      'oneToMany',
       'api::conference-extra.conference-extra'
     >;
     conference_tickets: Schema.Attribute.Relation<
-      'manyToMany',
+      'oneToMany',
       'api::conference-ticket.conference-ticket'
     >;
     contestant_capacity: Schema.Attribute.Integer;
@@ -1716,7 +1716,7 @@ export interface ApiConferenceConference extends Struct.CollectionTypeSchema {
     purchasable_booths: Schema.Attribute.Integer;
     recipient_email: Schema.Attribute.Email;
     registration_addons: Schema.Attribute.Relation<
-      'manyToMany',
+      'oneToMany',
       'api::registration-addon.registration-addon'
     >;
     registration_cost: Schema.Attribute.Decimal;
@@ -3149,8 +3149,8 @@ export interface ApiRegistrationAddonRegistrationAddon
     draftAndPublish: false;
   };
   attributes: {
-    conferences: Schema.Attribute.Relation<
-      'manyToMany',
+    conference: Schema.Attribute.Relation<
+      'manyToOne',
       'api::conference.conference'
     >;
     context: Schema.Attribute.Enumeration<

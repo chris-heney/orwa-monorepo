@@ -206,16 +206,15 @@ const requireIntegerYear = (value: unknown): number => {
   return year as number;
 };
 
+type ConferenceLink = { id?: string | number | null; documentId?: string | null };
+
 const ticketBelongsToConference = (
-  ticket: { conferences?: Array<{ id?: string | number | null; documentId?: string | null }> } | null,
+  ticket: { conference?: ConferenceLink | null } | null,
   conferenceId: string | number
 ): boolean =>
-  Array.isArray(ticket?.conferences) &&
-  ticket.conferences.some(
-    (conference) =>
-      conference.documentId === conferenceId ||
-      String(conference.id) === String(conferenceId)
-  );
+  ticket?.conference != null &&
+  (ticket.conference.documentId === conferenceId ||
+    String(ticket.conference.id) === String(conferenceId));
 
 const lockConference = async (strapi: any, trx: unknown, documentId: string) => {
   const row = await strapi.db
@@ -262,12 +261,12 @@ export const createContestant = async (
     documentId?: string | null;
     name?: string | null;
     context?: string | null;
-    conferences?: Array<{ id?: string | number | null; documentId?: string | null }>;
+    conference?: ConferenceLink | null;
   }>(
     strapi,
     TICKET_UID,
     ticketDocumentId,
-    { conferences: true }
+    { conference: true }
   );
   if (!ticket) {
     throw notFound("Selected conference ticket was not found.");
@@ -366,8 +365,8 @@ const changeContestantTicket = async (
     documentId?: string | null;
     name?: string | null;
     context?: string | null;
-    conferences?: Array<{ id?: string | number | null; documentId?: string | null }>;
-  }>(strapi, TICKET_UID, nextTicketId, { conferences: true });
+    conference?: ConferenceLink | null;
+  }>(strapi, TICKET_UID, nextTicketId, { conference: true });
   if (!ticket) {
     throw notFound("Selected conference ticket was not found.");
   }

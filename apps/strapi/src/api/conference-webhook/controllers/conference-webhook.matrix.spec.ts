@@ -209,6 +209,11 @@ describe("conference registration matrix", () => {
         // Stored tickets for `verifyRegistrationTickets` (all sold for conference 3).
         query: (uid: string) => ({
           findMany: vi.fn(async ({ where }: { where: { id: { $in: number[] } } }) => {
+            if (uid === "api::conference-extra.conference-extra") {
+              return extras
+                .filter((extra) => where.id.$in.includes(extra.id))
+                .map((extra) => ({ ...extra, conference: { id: 3 } }));
+            }
             if (uid !== "api::conference-ticket.conference-ticket") return [];
             const catalog: Record<number, { name: string; context: string }> = {
               21: { name: "Vendor", context: "Vendor" },
@@ -221,7 +226,7 @@ describe("conference registration matrix", () => {
             };
             return where.id.$in
               .filter((id) => catalog[id])
-              .map((id) => ({ id, ...catalog[id], conferences: [{ id: 3 }] }));
+              .map((id) => ({ id, ...catalog[id], conference: { id: 3 } }));
           }),
         }),
         connection: (_table: string) => {

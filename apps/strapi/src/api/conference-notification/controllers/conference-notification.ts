@@ -39,7 +39,7 @@ export default ({ strapi }) => {
 
         const ticketOptions = await strapi.documents('api::conference-ticket.conference-ticket').findMany({
           populate: '*',
-          filters: { conferences: conferenceId }
+          filters: { conference: conferenceId }
         })
 
         const conferenceData = await findOneById('api::conference.conference', conferenceId, {

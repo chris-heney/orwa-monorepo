@@ -24,9 +24,9 @@
     "price_event": {
       "type": "decimal"
     },
-    "conferences": {
+    "conference": {
       "type": "relation",
-      "relation": "manyToMany",
+      "relation": "manyToOne",
       "target": "api::conference.conference",
       "inversedBy": "conference_extras"
     },

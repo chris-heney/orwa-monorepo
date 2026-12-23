@@ -42,6 +42,10 @@ import {
   verifyRegistrationTickets,
 } from "../helpers/ticket-verification";
 import { conferenceCycleYear } from "../helpers/conference-cycle-year";
+import {
+  ExtraVerificationError,
+  verifyRegistrationExtras,
+} from "../helpers/extra-verification";
 import { isFinalStatus } from "../../conference/helpers/conference-series";
 import { PriceTier, priceFor, resolvePriceTier } from "../helpers/price-tier";
 
@@ -175,10 +179,18 @@ export default ({ strapi }) => {
             Number(conferenceData?.id ?? conference),
             registrationSource
           );
+          await verifyRegistrationExtras(
+            strapi,
+            { tickets, booths, registrationExtrasIds, registrationAddonIds },
+            Number(conferenceData?.id ?? conference)
+          );
         } catch (err) {
-          if (err instanceof TicketVerificationError) {
+          if (
+            err instanceof TicketVerificationError ||
+            err instanceof ExtraVerificationError
+          ) {
             strapi.log?.warn?.(
-              `[conference-webhook] ticket verification rejected (conference=${conference}, source=${registrationSource}): ${err.message}`
+              `[conference-webhook] ticket / extra verification rejected (conference=${conference}, source=${registrationSource}): ${err.message}`
             );
             ctx.body = { result: "error", message: err.message };
             return;
