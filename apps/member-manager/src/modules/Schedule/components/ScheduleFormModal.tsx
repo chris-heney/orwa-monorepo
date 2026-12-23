@@ -1,5 +1,13 @@
 import React from "react";
-import { Modal, Box, Typography, Button, CircularProgress } from "@mui/material";
+import {
+  Box,
+  CircularProgress,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+} from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import { SimpleForm } from "react-admin";
 import { useScheduleContext } from "../ScheduleProvider";
 import ScheduleForm from "./ScheduleForm";
@@ -16,64 +24,48 @@ const EditScheduleModal: React.FC = () => {
 
   const { isCreating } = useConferenceContext();
 
-
   return (
-    <Modal open={isCreating} onClose={handleClose}>
-      <Box
+    <Dialog
+      open={isCreating}
+      onClose={handleClose}
+      fullWidth
+      maxWidth="sm"
+      PaperProps={{ sx: { borderRadius: 2 } }}
+    >
+      <DialogTitle
         sx={{
-          backgroundColor: "background.paper",
-          boxShadow: 24,
           display: "flex",
-          flexDirection: "column",
           alignItems: "center",
-          position: "absolute",
-          top: "50%",
-          left: "50%",
-          transform: "translate(-50%, -50%)",
-          width: "100%",
-          maxWidth: 600,
-          borderRadius: 8,
-          overflow: "hidden",
+          justifyContent: "space-between",
+          pr: 1.5,
         }}
       >
-        <Box
-          sx={{
-            backgroundColor: "#262626",
-            color: "white",
-            width: "100%",
-            p: 2,
-            display: "flex",
-            justifyContent: "space-between",
-          }}
+        {editingRecord ? "Edit Schedule Item" : "New Schedule Item"}
+        <IconButton
+          aria-label="Close"
+          onClick={handleClose}
+          size="small"
         >
-          <Typography variant="h6" sx={{ flexGrow: 1, textAlign: "center" }}>
-            {editingRecord ? "Edit Schedule Item" : "New Schedule Item"}
-          </Typography>
-          <Button
-            sx={{
-              color: "white",
-              fontSize: "1.5rem",
-              minWidth: "auto",
-              padding: 0,
-            }}
-            onClick={handleClose}
-          >
-            &times;
-          </Button>
-        </Box>
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent dividers sx={{ px: 3, py: 2.5 }}>
         {saving ? (
-          <CircularProgress sx={{ my: 3 }} />
+          <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
+            <CircularProgress />
+          </Box>
         ) : (
-          <SimpleForm toolbar={false}>
+          <SimpleForm toolbar={false} sx={{ p: 0 }}>
             <ScheduleForm
               onDelete={handleDelete}
+              onCancel={handleClose}
               record={editingRecord}
               onSave={handleSave}
             />
           </SimpleForm>
         )}
-      </Box>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   );
 };
 
